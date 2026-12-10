@@ -1,0 +1,25 @@
+# Ambiente de desenvolvimento: só a base de dados.
+# A aplicação corre no teu computador (`laravel dev`) e liga-se a este PostgreSQL.
+name: iutuu
+
+services:
+    db:
+        image: postgres:18-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: iutuu
+            POSTGRES_PASSWORD: iutuu
+            POSTGRES_DB: iutuu
+        ports:
+            # Só acessível a partir deste computador.
+            - '127.0.0.1:5432:5432'
+        volumes:
+            - db-data:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U iutuu -d iutuu']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    db-data:

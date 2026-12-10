@@ -1,0 +1,30 @@
+name: Erro
+description: Algo que não funciona como esperado
+title: 'fix: '
+labels: ['tipo: bug']
+body:
+    - type: textarea
+      id: descricao
+      attributes:
+          label: O que acontece
+      validations:
+          required: true
+    - type: textarea
+      id: passos
+      attributes:
+          label: Passos para reproduzir
+          value: |
+              1.
+      validations:
+          required: true
+    - type: textarea
+      id: esperado
+      attributes:
+          label: O que devia acontecer
+      validations:
+          required: true
+    - type: textarea
+      id: ambiente
+      attributes:
+          label: Ambiente
+          description: Versão, navegador, sistema operativo, logs (sem segredos).

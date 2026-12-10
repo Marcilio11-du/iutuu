@@ -2,8 +2,9 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [dev, prod]
     pull_request:
+        branches: [dev, prod]
 
 permissions:
     contents: read
@@ -21,7 +22,7 @@ jobs:
                 image: postgres:18-alpine
                 env:
                     POSTGRES_PASSWORD: password
-                    POSTGRES_DB: laravel
+                    POSTGRES_DB: iutuu
                 ports:
                     - 5432:5432
                 options: >-
@@ -34,7 +35,7 @@ jobs:
             CARGO_INCREMENTAL: 0
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/iutuu
         steps:
             - uses: actions/checkout@v7
 
@@ -50,10 +51,10 @@ jobs:
                   cache-on-failure: true
 
             - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
+              run: cargo clippy --all-targets --locked -- -D warnings
 
             - name: Test
-              run: cargo test
+              run: cargo test --locked
 
     frontend:
         name: Frontend
@@ -77,3 +78,55 @@ jobs:
 
             - name: Build assets
               run: npm run build
+
+    audit:
+        name: Audit
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Audit npm dependencies
+              run: npm audit --audit-level=high
+
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-audit
+
+            - name: Audit Rust dependencies
+              run: cargo audit
+
+    secrets:
+        name: Secrets
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: read
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - uses: gitleaks/gitleaks-action@v2
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    docker:
+        name: Docker
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: docker/setup-buildx-action@v3
+
+            - name: Build image
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  push: false
+                  cache-from: type=gha
+                  cache-to: type=gha,mode=max

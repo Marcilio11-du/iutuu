@@ -10,6 +10,7 @@ Cada ADR regista uma decisão, o contexto e as consequências. Um ADR **aceite**
 | [0004](0004-video.md) | Armazenamento e reprodução de vídeo | Parcialmente aceite |
 | [0005](0005-contas-e-sessoes.md) | Contas e sessões | Aceite |
 | [0006](0006-assistente-ia.md) | Assistente de IA | Aceite, com pontos propostos |
+| [0007](0007-docker.md) | Docker no desenvolvimento e no deploy | Aceite, com pontos propostos |
 
 ## Modelo
 

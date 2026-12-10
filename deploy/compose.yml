@@ -1,0 +1,31 @@
+# Modelo de produção: corre em CADA servidor (a mesma configuração nos dois).
+# Ver deploy/README.md. A base de dados fica fora deste ficheiro (ADR 0002 e 0007).
+name: iutuu
+
+x-app: &app
+    image: ghcr.io/marcilio11-du/iutuu:${IUTUU_VERSION:-latest}
+    restart: unless-stopped
+    env_file: .env.production
+
+services:
+    app:
+        <<: *app
+        # Maior do que SERVER_SHUTDOWN_TIMEOUT (20 s por defeito), para terminar sem cortar pedidos.
+        stop_grace_period: 30s
+
+    worker:
+        <<: *app
+        command: ['./iutuu', 'queue:work']
+        # O worker corre o código com que foi compilado: é recriado em cada deploy.
+        healthcheck:
+            disable: true
+
+    cloudflared:
+        image: cloudflare/cloudflared:latest
+        restart: unless-stopped
+        command: tunnel --no-autoupdate run
+        environment:
+            TUNNEL_TOKEN: ${TUNNEL_TOKEN:?defina TUNNEL_TOKEN em deploy/.env}
+        depends_on:
+            app:
+                condition: service_healthy
