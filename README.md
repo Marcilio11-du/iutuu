@@ -1,8 +1,6 @@
 # iutuu
 
-Plataforma de estudo de programação em vídeo, organizada por cursos e módulos, com um assistente de IA que conhece a aula e o momento em que o aluno está.
-
-> Nome provisório. O projecto está em fase de fundação.
+just to have fun kkk...
 
 ## Documentação
 
