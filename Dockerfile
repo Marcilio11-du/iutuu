@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # 1. Assets do front-end (Vite Plus).
-FROM node:24-slim AS assets
+FROM node:25-slim AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
