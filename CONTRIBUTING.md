@@ -2,6 +2,26 @@
 
 Este guia descreve como trabalhamos. As decisões técnicas estão em [docs/adr](docs/adr/README.md).
 
+## Ambiente de desenvolvimento
+
+Precisas de:
+
+- Rust 1.99 ou superior ([rustup](https://rustup.rs));
+- Node.js 24 (LTS). Versões ímpares, como a 25, não são suportadas;
+- Docker, para o PostgreSQL;
+- o [Laravel CLI](https://laravel.com/rust/docs/0.x/installation) (`curl -fsSL https://laravel.com/install.sh | sh`).
+
+```bash
+cp .env.example .env
+laravel key:generate --show   # cola o resultado em APP_KEY, no .env
+docker compose up -d          # PostgreSQL de desenvolvimento
+npm install
+laravel migrate
+laravel dev                   # http://127.0.0.1:8000
+```
+
+Antes de abrir o PR, corre o que o CI corre: `cargo fmt`, `cargo clippy --all-targets`, `cargo test`, `npm run types:check` e `npm run check`.
+
 ## Branches
 
 | Branch | Função |
@@ -43,19 +63,22 @@ Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`, `chore`. Mudanç
 
 ## CI
 
-O CI é a primeira camada de revisão: o que uma máquina verifica não deve ficar para a revisão humana. A lista exacta é definida na issue do CI e inclui, no mínimo:
+O CI é a primeira camada de revisão: o que uma máquina verifica não deve ficar para a revisão humana. Corre em cada PR para `dev` e `prod` e verifica:
 
-- formatação e *lint* (por exemplo, `cargo fmt --check` e `cargo clippy`);
-- testes automatizados;
-- compilação;
-- verificação do título do PR (Conventional Commits);
-- verificação de dependências e de segredos.
+- formatação e *lint* do Rust (`cargo fmt --check`, `cargo clippy -D warnings`) e do front-end (`npm run check`);
+- testes (`cargo test`), com PostgreSQL;
+- tipos do front-end (`npm run types:check`) e *build* dos assets;
+- título do PR em Conventional Commits;
+- auditoria de dependências (`cargo audit`, `npm audit`);
+- procura de segredos (gitleaks);
+- construção da imagem Docker.
 
 ## Lançamentos
 
 1. PR de `dev` para `prod`.
 2. Tag semântica (`vX.Y.Z`) em `prod`.
-3. GitHub Release com notas geradas a partir dos commits.
+3. A tag publica a imagem Docker no GitHub Container Registry (ver [deploy](deploy/README.md)).
+4. GitHub Release com notas geradas a partir dos commits.
 
 ## Segurança
 

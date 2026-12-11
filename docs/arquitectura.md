@@ -40,6 +40,7 @@ flowchart TB
 | R2 e worker | Armazenamento e processamento de vídeo | [0004](adr/0004-video.md) |
 | Contas e sessões | Criação só pelo admin; máximo de duas sessões | [0005](adr/0005-contas-e-sessoes.md) |
 | Assistente de IA | Gemini Flash com a legenda da aula | [0006](adr/0006-assistente-ia.md) |
+| Docker | PostgreSQL em desenvolvimento; imagem da aplicação em produção, publicada no GHCR | [0007](adr/0007-docker.md) |
 
 ## Fluxo de upload
 

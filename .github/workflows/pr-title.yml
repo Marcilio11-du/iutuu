@@ -1,0 +1,26 @@
+name: PR title
+
+on:
+    pull_request:
+        types: [opened, edited, synchronize, reopened]
+        branches: [dev, prod]
+
+permissions: {}
+
+jobs:
+    title:
+        name: Conventional Commits
+        runs-on: ubuntu-latest
+        steps:
+            - name: Check the pull request title
+              env:
+                  TITLE: ${{ github.event.pull_request.title }}
+              run: |
+                  pattern='^(feat|fix|docs|refactor|test|perf|ci|chore)(\([a-z0-9._-]+\))?!?: .+'
+                  if [[ "$TITLE" =~ $pattern ]]; then
+                      echo "OK: $TITLE"
+                  else
+                      echo "::error::O título do PR deve seguir Conventional Commits: tipo(âmbito): resumo"
+                      echo "Tipos: feat, fix, docs, refactor, test, perf, ci, chore. Título actual: $TITLE"
+                      exit 1
+                  fi

@@ -1,0 +1,40 @@
+name: Funcionalidade
+description: Uma funcionalidade nova, com solução proposta
+title: 'feat: '
+labels: ['tipo: funcionalidade']
+body:
+    - type: dropdown
+      id: tipo
+      attributes:
+          label: Essencial ou opcional?
+          description: Ver docs/funcionalidades.md. Uma opcional pode ser adiada ou cortada sem quebrar o resto.
+          options:
+              - Essencial
+              - Opcional
+      validations:
+          required: true
+    - type: textarea
+      id: contexto
+      attributes:
+          label: Contexto
+          description: O que é e porquê.
+      validations:
+          required: true
+    - type: textarea
+      id: solucao
+      attributes:
+          label: Solução proposta
+          description: Com base nos ADRs (docs/adr). É uma proposta, não uma imposição.
+    - type: textarea
+      id: fluxo
+      attributes:
+          label: Fluxo de trabalho
+          description: Resumo curto dos passos. Serve só de ajuda.
+    - type: textarea
+      id: criterios
+      attributes:
+          label: Critérios de aceitação
+          value: |
+              - [ ]
+      validations:
+          required: true

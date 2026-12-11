@@ -46,3 +46,10 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+
+## Project conventions (iutuu)
+
+- Workflow, branches, commits and pull requests: see `CONTRIBUTING.md`. Every change starts from an issue.
+- Architecture decisions live in `docs/adr/`. Read the relevant ADR before changing stack, deployment, video, accounts or the AI assistant, and add or update an ADR when a decision changes.
+- Local development uses Docker for PostgreSQL (`docker compose up -d`). Production runs the Docker image built from the `Dockerfile`.
+- Never commit secrets or `.env` files; `.env.example` holds fictitious values only.

@@ -1,0 +1,17 @@
+.git
+.github
+.agents
+.vscode
+.idea
+docs
+deploy
+target
+node_modules
+public/build
+public/hot
+bootstrap/ssr
+storage/logs/*.log
+.env
+.env.*
+!.env.example
+*.md

@@ -1,0 +1,30 @@
+name: Tarefa técnica
+description: Infra, CI, documentação ou outra tarefa que não é uma funcionalidade
+title: 'chore: '
+labels: ['tipo: tarefa']
+body:
+    - type: textarea
+      id: contexto
+      attributes:
+          label: Contexto
+          description: O que é e porquê.
+      validations:
+          required: true
+    - type: textarea
+      id: solucao
+      attributes:
+          label: Solução proposta
+          description: Com base nos ADRs (docs/adr). É uma proposta, não uma imposição.
+    - type: textarea
+      id: fluxo
+      attributes:
+          label: Fluxo de trabalho
+          description: Resumo curto dos passos. Serve só de ajuda.
+    - type: textarea
+      id: criterios
+      attributes:
+          label: Critérios de aceitação
+          value: |
+              - [ ]
+      validations:
+          required: true
