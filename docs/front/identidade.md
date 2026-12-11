@@ -1,28 +1,44 @@
 # Identidade visual
 
-Conceito: **caderno de estudo**. Papel quente e tinta escura, linhas finas, uma única cor de acento âmbar. Duas versões completas, **clara** (papel) e **escura** (tinta), com alternador na conta; por defeito segue o sistema.
+Conceito: **caderno de estudo**. Papel quente e tinta escura, linhas finas, azul-tinta como estrutura e âmbar como destaque. Duas versões completas, **clara** (papel) e **escura** (tinta), com alternador na conta; por defeito segue o sistema.
 
 Tudo aqui é uma **proposta** do ponto de partida: o designer pode afinar, mantendo os contrastes (§2) e o conceito.
 
 ## 1. Cores
+
+### Proporção 60-30-10
+
+| Parte | Cor | Onde |
+| --- | --- | --- |
+| **60%** | Neutros: papel (claro) ou tinta (escuro) | Fundo da página, áreas de leitura, texto |
+| **30%** | **Azul-tinta** | Claro: coluna de navegação, cartão «Continuar», cabeçalhos de secção em destaque, área do leitor de vídeo. Escuro: todas as superfícies (cartões, painéis, coluna) |
+| **10%** | **Âmbar** (e as cores de estado) | Botão principal, fita, progresso, grelha de actividade, foco, números do streak |
+
+O âmbar fica pequeno de propósito: é o que chama o olhar. O azul dá estrutura e calma. Os neutros são **quentes** (papel e tinta, não branco e preto puros) para manter o conceito de caderno; trocá-los por branco e preto é só mudar `fundo` e `tinta`.
+
+### Tokens
 
 Definidas como *tokens*: o código usa os nomes, nunca os valores soltos.
 
 | Token | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
 | `fundo` | `#F6F1E7` | `#14130F` | Fundo da página |
-| `superficie` | `#FBF8F1` | `#1D1B16` | Cartões, painéis, leitor |
+| `superficie` | `#FBF8F1` | `#16233F` | Cartões e painéis (no escuro é o azul) |
 | `tinta` | `#1B1A17` | `#EFE9DA` | Texto principal |
 | `tinta-suave` | `#5E5A50` | `#A8A190` | Texto secundário, legendas |
-| `linha` | `#DDD5C3` | `#34312A` | Divisores e contornos decorativos |
-| `linha-forte` | `#8F8774` | `#6B6656` | Contornos de campos e controlos |
+| `linha` | `#DDD5C3` | `#2D3B5B` | Divisores e contornos decorativos |
+| `linha-forte` | `#8F8774` | `#5F7096` | Contornos de campos e controlos |
 | `acento` | `#F2A900` | `#F2B63A` | Botão principal, fita, progresso, foco |
 | `acento-texto` | `#7A4F00` | `#F2B63A` | Texto e ligações de cor de acento |
 | `sobre-acento` | `#1B1A17` | `#14130F` | Texto sobre o acento |
+| `azul` | `#14213D` | `#16233F` | Estrutura (os 30%): coluna, cartão de destaque, leitor |
+| `azul-suave` | `#2A4170` | `#8FA8D8` | Ligações, botões secundários, ícones activos |
+| `sobre-azul` | `#F6F1E7` | `#EFE9DA` | Texto sobre o azul |
+| `sobre-azul-suave` | `#C9CFDD` | `#A8A190` | Texto secundário sobre o azul |
 | `perigo` | `#B23A1E` | `#FF7A5C` | Erros e zona de perigo |
 | `sucesso` | `#2F6B3B` | `#7FC28A` | Aula concluída, confirmações |
 
-O âmbar é a **única** cor de marca. `perigo` e `sucesso` só aparecem com significado, e **sempre com ícone ou texto**, nunca só por cor.
+O âmbar é a cor de destaque e o azul a de estrutura. `perigo` e `sucesso` só aparecem com significado, e **sempre com ícone ou texto**, nunca só por cor.
 
 ### Contrastes verificados (WCAG 2.2)
 
@@ -34,7 +50,12 @@ O âmbar é a **única** cor de marca. `perigo` e `sucesso` só aparecem com sig
 | `sobre-acento` sobre `acento` | 8,7 | 10,2 | 4,5 |
 | `perigo` sobre `fundo` | 5,3 | 7,3 | 4,5 |
 | `sucesso` sobre `fundo` | 5,7 | 8,8 | 4,5 |
-| `linha-forte` sobre `fundo` | 3,2 | 3,2 | 3 (componentes) |
+| `sobre-azul` sobre `azul` | 14,2 | 12,9 | 4,5 |
+| `sobre-azul-suave` sobre `azul` | 10,2 | 6,1 | 4,5 |
+| `acento` sobre `azul` | 8,0 | 8,6 | 4,5 |
+| `azul-suave` sobre `fundo` | 8,9 | 7,8 | 4,5 |
+| `linha-forte` sobre `fundo` | 3,2 | n/a | 3 (componentes) |
+| `linha-forte` sobre `azul` (escuro) | n/a | 3,2 | 3 (componentes) |
 
 Quem alterar uma cor tem de refazer esta tabela.
 

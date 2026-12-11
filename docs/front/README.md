@@ -104,7 +104,7 @@ Estudámos padrões que funcionam, para perceber o que manter e o que fazer de o
 - **Estética de caderno de estudo:** papel e tinta, linhas finas em vez de sombras, grelha quadriculada na actividade.
 - **Linha do tempo viva:** a barra do vídeo mostra marcas das notas e das perguntas feitas ao assistente, e um clique leva a esse ponto.
 - **A fita:** um marcador de livro indica sempre «onde ficaste», em Início, no Curso e na Aula.
-- **Cor de acento âmbar** sobre tinta e papel, sem o roxo e azul habituais das plataformas de código.
+- **Azul-tinta e âmbar**, na proporção 60-30-10 (ver [identidade.md](identidade.md)), em vez do roxo e do azul-vivo habituais das plataformas de código.
 
 ## 7. Perguntas em aberto
 
@@ -120,3 +120,12 @@ Estudámos padrões que funcionam, para perceber o que manter e o que fazer de o
 - As páginas do §3 nos tamanhos do §5.
 - Protótipo clicável do fluxo **entrar → início → continuar aula → fazer pergunta ao assistente → criar nota**.
 - Ícones e ilustrações em SVG; fontes só as de [identidade.md](identidade.md) (ou alternativas justificadas), com licença livre.
+
+## 9. Histórico de alterações
+
+Cada alteração da especificação entra aqui, para o designer saber o que mudou desde a última entrega.
+
+| Data | Alteração | Onde actualizar |
+| --- | --- | --- |
+| 2026-12-11 | Versão inicial | Tudo |
+| 2026-12-11 | **Azul-tinta (30%)** acrescentado; no tema escuro, `superficie`, `linha` e `linha-forte` mudam para tons de azul. O âmbar mantém-se como destaque | Biblioteca de cores; coluna de navegação; cartão «Continuar»; área do leitor; cartões e painéis do tema escuro |
