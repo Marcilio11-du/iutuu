@@ -83,6 +83,29 @@ Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`, `chore`. Mudanç
 - Cada PR é revisto por outro membro do projecto. Quem revê comenta, quem escreveu responde e corrige.
 - Proposta: integrar com **squash**, para ficar um commit por issue em `dev`, com o título do PR como mensagem.
 
+## Rever um PR
+
+O CI já verifica formatação, `clippy`, testes, segurança e build. Quem revê olha para o que o CI não vê.
+
+**Primeiro:** lê a issue e os critérios de aceitação. O PR faz o que a issue pede, e só isso?
+
+**O que verificar**
+
+- **Comportamento:** corre o PR localmente e segue o «Como testar». Experimenta o caminho feliz e um erro.
+- **Testes:** cobrem o comportamento novo e os casos de erro, e não testam o framework. Um teste que nunca falharia não vale nada.
+- **Segurança e acessos:** cada rota tem a política certa (aluno não vê dados de outro, só o admin faz acções de admin). Nada de segredos, `.env` ou chaves no código. Entradas validadas com `Valid<T>`. Regras sensíveis (chave de registo, limite de sessões) vivem no serviço, não só no formulário.
+- **Base de dados:** a migração só avança e é compatível com a versão anterior da aplicação (ver ADR 0002). Há índices para o que se pesquisa. Sem consultas dentro de ciclos.
+- **Estilo:** segue o padrão dos ficheiros vizinhos e o `AGENTS.md`. Handlers curtos e orientados ao recurso, sem camadas especulativas, comentários só para o porquê.
+- **Front-end (quando houver):** os props da página têm tipos, os estados vazio, de erro e de carregamento estão tratados, e funciona no telemóvel.
+- **Documentação:** o ADR ou a documentação mudou se a decisão mudou.
+
+**Como comentar**
+
+- Diz o que vês e porquê, e propõe uma alternativa. Pergunta se não tiveres a certeza.
+- Marca `nit:` para detalhes que não bloqueiam e `bloqueia:` para o que tem de mudar antes do merge.
+- Quem escreveu responde a cada comentário e resolve-o. Quem revê aprova quando os `bloqueia:` estiverem tratados.
+- Revê em até um dia útil. PRs pequenos ajudam: se o PR passar de umas centenas de linhas, pede para o dividir.
+
 ## CI
 
 O CI é a primeira camada de revisão: o que uma máquina verifica não deve ficar para a revisão humana. Corre em cada PR para `dev` e `prod` e verifica:
