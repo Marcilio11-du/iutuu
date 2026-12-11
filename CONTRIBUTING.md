@@ -42,6 +42,28 @@ Antes de abrir o PR, corre o que o CI corre: `cargo fmt`, `cargo clippy --all-ta
   - **Fluxo de trabalho:** um resumo curto, só como ajuda.
   - **Critérios de aceitação.**
 
+## Antes de implementar
+
+As issues não listam ficheiros nem módulos: o esqueleto e o código que já existe mostram o padrão. Antes de escrever código:
+
+- Lê o ADR e a issue relevantes, e as issues de que esta depende.
+- Abre um ou dois ficheiros vizinhos (um handler, um modelo, um teste) e segue o mesmo estilo. Se não houver padrão ainda, a tua solução passa a ser o padrão: explica-a no PR.
+- Lê a skill respectiva em `.agents/skills/` e a documentação do framework, em vez de adivinhar APIs.
+- Se algo na issue estiver ambíguo ou na secção «A confirmar», pergunta na issue antes de implementar.
+
+## Quadro do projecto
+
+O quadro (GitHub Projects) mostra o estado de cada issue e é actualizado quase todo automaticamente:
+
+| Coluna | Quando |
+| --- | --- |
+| Backlog | A issue entra no quadro. |
+| In progress | Alguém começou (branch criada, sem PR). Move-se à mão, ou volta para aqui quando a revisão pede alterações. |
+| In review | Um PR está ligado à issue (`Closes #n`). |
+| Done | O PR é integrado ou a issue é fechada. |
+
+Só as issues entram no quadro, não os PRs (por isso os do Dependabot ficam de fora). O que bloqueia uma issue vê-se na própria issue («Blocked by»).
+
 ## Commits
 
 Seguimos [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/):
