@@ -57,7 +57,7 @@ O quadro (GitHub Projects) mostra o estado de cada issue e é actualizado quase 
 
 | Coluna | Quando |
 | --- | --- |
-| Todo | A issue entra no quadro. |
+| Backlog | A issue entra no quadro. |
 | In progress | Alguém começou (branch criada, sem PR). Move-se à mão, ou volta para aqui quando a revisão pede alterações. |
 | In review | Um PR está ligado à issue (`Closes #n`). |
 | Done | O PR é integrado ou a issue é fechada. |
