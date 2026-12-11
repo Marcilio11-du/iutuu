@@ -7,6 +7,7 @@ Versão inicial, escrita antes de o back-end existir. Os **props** das páginas 
 | Este | Contexto, público, princípios, navegação, componentes globais |
 | [identidade.md](identidade.md) | Cores, tipografia, espaçamento, movimento, tema claro e escuro |
 | [paginas.md](paginas.md) | Cada página: o que mostra, onde, estados e os dados que recebe |
+| [pedidos-de-alteracao.md](pedidos-de-alteracao.md) | Manual para pedir alterações ao design (Stitch), por rondas, com pedidos prontos a colar |
 
 ## 1. O que é o iutuu
 
@@ -129,3 +130,4 @@ Cada alteração da especificação entra aqui, para o designer saber o que mudo
 | --- | --- | --- |
 | 2026-12-11 | Versão inicial | Tudo |
 | 2026-12-11 | **Azul-tinta (30%)** acrescentado; no tema escuro, `superficie`, `linha` e `linha-forte` mudam para tons de azul. O âmbar mantém-se como destaque | Biblioteca de cores; coluna de navegação; cartão «Continuar»; área do leitor; cartões e painéis do tema escuro || 2026-12-11 | **O azul passa a ser a cor de acção.** Novo `primario` (azul vivo): botões, barras e anéis de progresso, ligações, foco, fita, emblemas e ícone activo. O **âmbar só fica na grelha de actividade e nos pontos do streak** (token `ambar`). Saem os tokens `acento`, `acento-texto`, `sobre-acento` e `azul-suave`; entram `primario`, `sobre-primario`, `primario-claro`, `sobre-primario-claro` e `ambar` | Biblioteca de cores; botões; barras de progresso; emblemas; fita; foco; cartão «Continuar» (botão e barra em `primario-claro`) |
+| 2026-12-11 | **Primeira versão do Stitch avaliada.** Manual em [pedidos-de-alteracao.md](pedidos-de-alteracao.md). Decisões propostas (a confirmar): grelha de actividade em azul (sem âmbar), neutros quentes com barra lateral azul-tinta, cantos de 16 px e sombra suave, tipografia com Bricolage Grotesque, barra lateral recolhível e pesquisa na barra superior | Ver as rondas 0 a 3 do manual |
