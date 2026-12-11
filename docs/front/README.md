@@ -104,7 +104,7 @@ Estudámos padrões que funcionam, para perceber o que manter e o que fazer de o
 - **Estética de caderno de estudo:** papel e tinta, linhas finas em vez de sombras, grelha quadriculada na actividade.
 - **Linha do tempo viva:** a barra do vídeo mostra marcas das notas e das perguntas feitas ao assistente, e um clique leva a esse ponto.
 - **A fita:** um marcador de livro indica sempre «onde ficaste», em Início, no Curso e na Aula.
-- **Azul-tinta e âmbar**, na proporção 60-30-10 (ver [identidade.md](identidade.md)), em vez do roxo e do azul-vivo habituais das plataformas de código.
+- **Azul-tinta e azul vivo**, na proporção 60-30-10 (ver [identidade.md](identidade.md)), com o âmbar reservado à actividade (grelha e streak).
 
 ## 7. Perguntas em aberto
 
@@ -128,4 +128,4 @@ Cada alteração da especificação entra aqui, para o designer saber o que mudo
 | Data | Alteração | Onde actualizar |
 | --- | --- | --- |
 | 2026-12-11 | Versão inicial | Tudo |
-| 2026-12-11 | **Azul-tinta (30%)** acrescentado; no tema escuro, `superficie`, `linha` e `linha-forte` mudam para tons de azul. O âmbar mantém-se como destaque | Biblioteca de cores; coluna de navegação; cartão «Continuar»; área do leitor; cartões e painéis do tema escuro |
+| 2026-12-11 | **Azul-tinta (30%)** acrescentado; no tema escuro, `superficie`, `linha` e `linha-forte` mudam para tons de azul. O âmbar mantém-se como destaque | Biblioteca de cores; coluna de navegação; cartão «Continuar»; área do leitor; cartões e painéis do tema escuro || 2026-12-11 | **O azul passa a ser a cor de acção.** Novo `primario` (azul vivo): botões, barras e anéis de progresso, ligações, foco, fita, emblemas e ícone activo. O **âmbar só fica na grelha de actividade e nos pontos do streak** (token `ambar`). Saem os tokens `acento`, `acento-texto`, `sobre-acento` e `azul-suave`; entram `primario`, `sobre-primario`, `primario-claro`, `sobre-primario-claro` e `ambar` | Biblioteca de cores; botões; barras de progresso; emblemas; fita; foco; cartão «Continuar» (botão e barra em `primario-claro`) |

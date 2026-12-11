@@ -1,6 +1,6 @@
 # Identidade visual
 
-Conceito: **caderno de estudo**. Papel quente e tinta escura, linhas finas, azul-tinta como estrutura e âmbar como destaque. Duas versões completas, **clara** (papel) e **escura** (tinta), com alternador na conta; por defeito segue o sistema.
+Conceito: **caderno de estudo**. Papel quente e tinta escura, linhas finas, azul-tinta como estrutura e azul vivo para as acções; o âmbar só na actividade. Duas versões completas, **clara** (papel) e **escura** (tinta), com alternador na conta; por defeito segue o sistema.
 
 Tudo aqui é uma **proposta** do ponto de partida: o designer pode afinar, mantendo os contrastes (§2) e o conceito.
 
@@ -10,15 +10,15 @@ Tudo aqui é uma **proposta** do ponto de partida: o designer pode afinar, mante
 
 | Parte | Cor | Onde |
 | --- | --- | --- |
-| **60%** | Neutros: papel (claro) ou tinta (escuro) | Fundo da página, áreas de leitura, texto |
-| **30%** | **Azul-tinta** | Claro: coluna de navegação, cartão «Continuar», cabeçalhos de secção em destaque, área do leitor de vídeo. Escuro: todas as superfícies (cartões, painéis, coluna) |
-| **10%** | **Âmbar** (e as cores de estado) | Botão principal, fita, progresso, grelha de actividade, foco, números do streak |
+| **60%** | Neutros: papel (claro) ou tinta (escuro) | Fundo, áreas de leitura, texto |
+| **30%** | **Azul-tinta** (profundo) | Claro: coluna de navegação, cartão «Continuar», área do leitor. Escuro: todas as superfícies (cartões, painéis, coluna) |
+| **10%** | **Azul vivo** (`primario`) | Tudo o que é acção ou estado activo: botões, barras e anéis de progresso, ligações, foco, fita, emblemas, ícone activo |
 
-O âmbar fica pequeno de propósito: é o que chama o olhar. O azul dá estrutura e calma. Os neutros são **quentes** (papel e tinta, não branco e preto puros) para manter o conceito de caderno; trocá-los por branco e preto é só mudar `fundo` e `tinta`.
+**O âmbar já não é cor de marca.** Fica reservado à **grelha de actividade** e aos **pontos do streak**, para a «actividade» ter uma cor só sua. Em mais nenhum sítio: botões, progresso, fita, emblemas e foco são azuis.
+
+Os neutros são **quentes** (papel e tinta, não branco e preto puros) para manter o conceito de caderno; trocá-los por branco e preto é só mudar `fundo` e `tinta`.
 
 ### Tokens
-
-Definidas como *tokens*: o código usa os nomes, nunca os valores soltos.
 
 | Token | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
@@ -26,19 +26,20 @@ Definidas como *tokens*: o código usa os nomes, nunca os valores soltos.
 | `superficie` | `#FBF8F1` | `#16233F` | Cartões e painéis (no escuro é o azul) |
 | `tinta` | `#1B1A17` | `#EFE9DA` | Texto principal |
 | `tinta-suave` | `#5E5A50` | `#A8A190` | Texto secundário, legendas |
-| `linha` | `#DDD5C3` | `#2D3B5B` | Divisores e contornos decorativos |
+| `linha` | `#DDD5C3` | `#2D3B5B` | Divisores, contornos decorativos, trilho das barras |
 | `linha-forte` | `#8F8774` | `#5F7096` | Contornos de campos e controlos |
-| `acento` | `#F2A900` | `#F2B63A` | Botão principal, fita, progresso, foco |
-| `acento-texto` | `#7A4F00` | `#F2B63A` | Texto e ligações de cor de acento |
-| `sobre-acento` | `#1B1A17` | `#14130F` | Texto sobre o acento |
 | `azul` | `#14213D` | `#16233F` | Estrutura (os 30%): coluna, cartão de destaque, leitor |
-| `azul-suave` | `#2A4170` | `#8FA8D8` | Ligações, botões secundários, ícones activos |
 | `sobre-azul` | `#F6F1E7` | `#EFE9DA` | Texto sobre o azul |
 | `sobre-azul-suave` | `#C9CFDD` | `#A8A190` | Texto secundário sobre o azul |
+| `primario` | `#2548B8` | `#8CA7E8` | Botão principal, progresso, ligações, foco, fita, emblemas |
+| `sobre-primario` | `#F6F1E7` | `#0E1830` | Texto dentro do botão principal |
+| `primario-claro` | `#8CA7E8` | `#8CA7E8` | O mesmo papel, mas **sobre superfícies azuis** (botão, progresso e fita dentro do cartão «Continuar») |
+| `sobre-primario-claro` | `#14213D` | `#0E1830` | Texto dentro de um botão `primario-claro` |
+| `ambar` | `#F2A900` | `#F2B63A` | **Só** grelha de actividade e streak |
 | `perigo` | `#B23A1E` | `#FF7A5C` | Erros e zona de perigo |
 | `sucesso` | `#2F6B3B` | `#7FC28A` | Aula concluída, confirmações |
 
-O âmbar é a cor de destaque e o azul a de estrutura. `perigo` e `sucesso` só aparecem com significado, e **sempre com ícone ou texto**, nunca só por cor.
+`perigo` e `sucesso` só aparecem com significado, e **sempre com ícone ou texto**, nunca só por cor.
 
 ### Contrastes verificados (WCAG 2.2)
 
@@ -46,16 +47,18 @@ O âmbar é a cor de destaque e o azul a de estrutura. `perigo` e `sucesso` só 
 | --- | --- | --- | --- |
 | `tinta` sobre `fundo` | 15,5 | 15,4 | 4,5 |
 | `tinta-suave` sobre `fundo` | 6,1 | 7,2 | 4,5 |
-| `acento-texto` sobre `fundo` | 6,3 | 10,2 | 4,5 |
-| `sobre-acento` sobre `acento` | 8,7 | 10,2 | 4,5 |
-| `perigo` sobre `fundo` | 5,3 | 7,3 | 4,5 |
-| `sucesso` sobre `fundo` | 5,7 | 8,8 | 4,5 |
+| `primario` sobre `fundo` | 6,9 | 7,8 | 4,5 |
+| `primario` sobre `superficie` | 7,3 | 6,5 | 4,5 |
+| `sobre-primario` sobre `primario` | 6,9 | 7,4 | 4,5 |
 | `sobre-azul` sobre `azul` | 14,2 | 12,9 | 4,5 |
 | `sobre-azul-suave` sobre `azul` | 10,2 | 6,1 | 4,5 |
-| `acento` sobre `azul` | 8,0 | 8,6 | 4,5 |
-| `azul-suave` sobre `fundo` | 8,9 | 7,8 | 4,5 |
-| `linha-forte` sobre `fundo` | 3,2 | n/a | 3 (componentes) |
-| `linha-forte` sobre `azul` (escuro) | n/a | 3,2 | 3 (componentes) |
+| `primario-claro` sobre `azul` | 6,7 | 6,5 | 3 (barras) e 4,5 (texto) |
+| `sobre-primario-claro` sobre `primario-claro` | 6,7 | 7,4 | 4,5 |
+| `perigo` sobre `fundo` | 5,3 | 7,3 | 4,5 |
+| `sucesso` sobre `fundo` | 5,7 | 8,8 | 4,5 |
+| `linha-forte` sobre `fundo` (claro) / `azul` (escuro) | 3,2 | 3,2 | 3 (componentes) |
+
+O `ambar` não é usado para texto. A grelha não depende só da cor: cada dia tem a contagem de minutos ao focar ou tocar, e existe uma alternativa de texto para leitores de ecrã.
 
 Quem alterar uma cor tem de refazer esta tabela.
 
@@ -94,16 +97,16 @@ Texto corrente com no máximo **70 caracteres por linha**. Texto de descrições
 ## 4. Elementos próprios
 
 ### A fita
-Marcador de livro em `acento`, com 12 px de largura e uma ponta em «V» invertido. Aparece no canto de um cartão ou ao lado de uma aula para indicar **onde ficaste**. Na linha do tempo do vídeo, é a marca da posição guardada.
+Marcador de livro em `primario` (em `primario-claro` quando está sobre uma superfície azul), com 12 px de largura e uma ponta em «V» invertido. Aparece no canto de um cartão ou ao lado de uma aula para indicar **onde ficaste**. Na linha do tempo do vídeo, é a marca da posição guardada.
 
 ### Linha do tempo viva
-A barra do leitor mostra, por cima do progresso: pontos (notas), losangos (perguntas ao assistente) e traços finos (limites de capítulos, se existirem). Ao passar o rato ou focar: mostra o texto curto e o tempo. Um clique leva a esse ponto.
+A barra do leitor, com o progresso em `primario`, mostra, por cima do progresso: pontos (notas), losangos (perguntas ao assistente) e traços finos (limites de capítulos, se existirem). Ao passar o rato ou focar: mostra o texto curto e o tempo. Um clique leva a esse ponto.
 
 ### Grelha de actividade
-Quadriculado de 7 linhas (dias da semana) por 53 colunas (semanas), com células de 12 px e 3 px de intervalo (telemóvel: últimos 6 meses). Cinco níveis de intensidade em `acento`, do fundo ao pleno; **o nível não depende só da cor**: o dia mostra a contagem de minutos ao focar ou tocar. Dias de descanso aparecem com um traço dentro da célula. O dia de hoje tem contorno em `tinta`.
+Quadriculado de 7 linhas (dias da semana) por 53 colunas (semanas), com células de 12 px e 3 px de intervalo (telemóvel: últimos 6 meses). Cinco níveis de intensidade em `ambar` (do vazio, na cor `linha`, ao pleno); **o nível não depende só da cor**: o dia mostra a contagem de minutos ao focar ou tocar. Dias de descanso aparecem com um traço dentro da célula. O dia de hoje tem contorno em `tinta`.
 
 ### Streak
-Número grande em fonte de títulos com a palavra «dias» por baixo, e uma fila de 7 pontos com a semana. Detalhes de tom em §6.
+Número grande em fonte de títulos com a palavra «dias» por baixo, e uma fila de 7 pontos com a semana, em `ambar` (como a grelha). Detalhes de tom em §6.
 
 ## 5. Movimento
 
