@@ -12,9 +12,9 @@ Os vídeos são grandes, enviados em alta resolução por administradores com li
 
 - **Armazenamento (aceite):** Cloudflare R2, compatível com S3. A camada gratuita inclui 10 GB por mês e não há custo de saída de dados.
 - **Upload (proposta):** o navegador envia o ficheiro em partes directamente para o R2, com URLs assinadas. A aplicação regista as partes concluídas para retomar um upload interrompido.
-- **Processamento (proposta):** um worker com FFmpeg, separado da aplicação, gera as resoluções em HLS e as legendas com marcação de tempo. Fala com a aplicação por API autenticada, sem acesso directo à base de dados, e pergunta por trabalhos pendentes (modelo *pull*).
+- **Processamento (proposta):** um worker com FFmpeg, separado da aplicação, gera as resoluções em HLS e, a seguir, a análise da aula (ver ADR 0006) com marcação de tempo. Fala com a aplicação por API autenticada, sem acesso directo à base de dados, e pergunta por trabalhos pendentes (modelo *pull*).
 - **Reprodução (proposta):** HLS adaptativo com URLs temporárias. O HLS cifrado é opcional.
-- **Legendas:** ficheiros com marcação de tempo guardados com a aula, usados pelo player e pelo assistente de IA.
+- **Legendas e linha do tempo (proposta):** as legendas vêm da análise do vídeo pelo Gemini, que também produz a linha do tempo (fala e ecrã) usada pelo assistente de IA. Ficam guardadas com a aula, em ficheiros com marcação de tempo.
 
 ## Consequências
 
