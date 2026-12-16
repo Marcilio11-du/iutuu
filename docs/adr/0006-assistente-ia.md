@@ -16,6 +16,24 @@ Numa vídeo-aula, um conceito nem sempre fica claro. Perguntar num chat externo 
 - **Isolamento (proposta):** a ligação ao modelo fica num só módulo, atrás de uma interface, para trocar de fornecedor (por exemplo, Groq) sem mexer no resto.
 - **Limites (proposta):** limite de pedidos por utilizador, para não esgotar a quota partilhada.
 
+## Quotas e controlo de custo
+
+Limites gratuitos lidos no AI Studio a 2026-12-16 (RPM / TPM / RPD, por projecto e por modelo; mudam e devem ser relidos antes do lançamento):
+
+| Modelo | RPM | TPM | RPD |
+| --- | --- | --- | --- |
+| Gemini 3.8 Flash e 3.6 Flash | 5 | 250 mil | 20 |
+| Gemini 3.5 Flash Lite e 3.1 Flash Lite | 15 | 250 mil | 500 |
+| Gemma 4 (26B e 31B) | 30 | 16 mil | 14,4 mil |
+
+- **Dois perfis (proposta):** a configuração do fornecedor (#32) tem o perfil «análise» e o perfil «assistente», cada um com o seu modelo e a sua chave. Como os limites são por modelo, as análises não gastam a quota das perguntas.
+- **Análise:** um Flash dá 20 pedidos por dia, ou seja, até 20 aulas por dia; uma aula de 20 min (cerca de 126 mil tokens) cabe no TPM. Testar também um Flash Lite na análise (500 por dia) e comparar a qualidade.
+- **Assistente:** um Flash Lite dá 500 perguntas por dia; uma pergunta leva cerca de 2,5 mil tokens, por isso o limite que pesa é o diário. Com 15 perguntas por aluno, cerca de 33 alunos por dia por modelo. O segundo Flash Lite serve de reserva quando o primeiro esgota. O Gemma 4 (14,4 mil por dia, mas 16 mil tokens por minuto) fica como reserva para perguntas simples, depois de testar a qualidade.
+- **Perguntas visuais:** só se o Flash Lite ler bem o corte de vídeo; senão, vão para o Flash, que só tem 20 por dia, e ficam com um limite próprio mais baixo.
+- **Tectos (proposta):** limite diário por aluno, configurável pelo admin, visível ao aluno; travão global quando a quota do modelo estiver quase no fim, com mensagem «volta amanhã». Os pedidos diários repõem-se à meia-noite do Pacífico (cerca das 09:00 em Luanda).
+- **Poupança de tokens (proposta):** janela de segmentos em volta do minuto actual mais um resumo da aula, histórico das últimas 3 a 4 trocas, limite de tokens na resposta e cache de perguntas repetidas.
+- Não se criam vários projectos ou contas só para multiplicar a quota gratuita.
+
 ## Consequências
 
 - A camada gratuita tem limites diários e, consoante a região, pode usar os dados para treino. Rever antes do lançamento.
