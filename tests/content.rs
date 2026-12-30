@@ -325,8 +325,8 @@ async fn drafts_are_hidden_from_students(app: Application) -> laravel::Result<()
         .assert_ok()
         .assert_inertia()
         .component("courses/Index")
-        .has_count("courses", 1)
-        .equals("courses.0.id", published.id);
+        .has_count("courses.data", 1)
+        .equals("courses.data.0.id", published.id);
 
     app.get(format!("/courses/{}", draft.id))
         .acting_as(&student)
