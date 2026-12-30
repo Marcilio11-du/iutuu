@@ -22,6 +22,22 @@ laravel dev                   # http://127.0.0.1:8000
 
 Antes de abrir o PR, corre o que o CI corre: `cargo fmt`, `cargo clippy --all-targets`, `cargo test`, `npm run types:check` e `npm run check`.
 
+## Dados de exemplo
+
+Para popular a base local com um administrador, um aluno e um curso de exemplo:
+
+```bash
+laravel db:seed
+```
+
+Para recriar a base de dados de desenvolvimento e semeá-la:
+
+```bash
+laravel migrate:fresh --seed
+```
+
+O seeder nunca corre com `APP_ENV=production`. As contas de exemplo são `admin@iutuu.test` (administrador) e `aluno@iutuu.test` (aluno), ambas com a palavra-passe `password`.
+
 ## Branches
 
 | Branch | Função |
