@@ -9,3 +9,4 @@ pub mod settings;
 pub mod students;
 pub mod uploads;
 pub mod welcome;
+pub mod worker_jobs;
