@@ -1,5 +1,5 @@
 use app::models::{Course, Lesson, Module, User};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 
 async fn add_lessons(course: &Course, durations: &[i64]) -> laravel::Result<Vec<Lesson>> {
@@ -210,6 +210,72 @@ async fn course_show_reports_lesson_statuses_and_the_next_lesson(app: Applicatio
         .equals("course.modules.0.lessons.1.status", "in_progress")
         .equals("course.modules.0.lessons.2.status", "not_started")
         .equals("nextLessonId", lessons[1].id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn catalog_ignores_draft_lessons_and_falls_back_for_continue_watching(app: Application) -> laravel::Result<()> {
+    let student = User::factory().student().create().await?;
+
+    let visible = create!(Course {
+        title: "Visível",
+        published: true,
+    })
+    .await?;
+    let module = create!(Module {
+        course: &visible,
+        title: "Módulo",
+    })
+    .await?;
+    let visible_lesson = create!(Lesson {
+        module: &module,
+        title: "Publicada",
+        published: true,
+        duration_seconds: 100,
+    })
+    .await?;
+    create!(Lesson {
+        module: &module,
+        title: "Rascunho",
+        published: false,
+        duration_seconds: 500,
+    })
+    .await?;
+
+    app.put(format!("/lessons/{}/progress", visible_lesson.id))
+        .acting_as(&student)
+        .json(json!({ "position_seconds": 100, "completed": true }))
+        .await
+        .assert_ok();
+
+    let mut other = create!(Course {
+        title: "Outro",
+        published: true,
+    })
+    .await?;
+    let other_lessons = add_lessons(&other, &[100]).await?;
+    app.put(format!("/lessons/{}/progress", other_lessons[0].id))
+        .acting_as(&student)
+        .json(json!({ "position_seconds": 50 }))
+        .await
+        .assert_ok();
+
+    update!(other { published: false }).await?;
+
+    app.get("/courses")
+        .acting_as(&student)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("courses/Index")
+        .has_count("courses.data", 1)
+        .equals("courses.data.0.id", visible.id)
+        .equals("courses.data.0.lessonsCount", 1)
+        .equals("courses.data.0.durationSeconds", 100)
+        .equals("courses.data.0.progressPercent", 100)
+        .equals("continueWatching.lesson.id", visible_lesson.id)
+        .equals("continueWatching.course.id", visible.id);
 
     Ok(())
 }

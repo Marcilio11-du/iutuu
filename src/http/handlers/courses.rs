@@ -58,7 +58,7 @@ async fn course_stats(user_id: u64, courses: &[Course]) -> laravel::Result<HashM
         Vec::new()
     } else {
         Lesson::query()
-            .filter(Lesson::module_id.is_in(module_ids))
+            .filter(Lesson::module_id.is_in(module_ids) & Lesson::published.eq(true))
             .get()
             .await?
     };
@@ -102,42 +102,68 @@ async fn course_stats(user_id: u64, courses: &[Course]) -> laravel::Result<HashM
 }
 
 async fn continue_watching(user_id: u64) -> laravel::Result<serde_json::Value> {
-    let Some(progress) = LessonProgress::query()
+    let progresses = LessonProgress::query()
         .filter(LessonProgress::user_id.eq(user_id))
         .order_by(LessonProgress::updated_at.desc())
         .order_by(LessonProgress::id.desc())
-        .first()
-        .await?
-    else {
-        return Ok(serde_json::Value::Null);
-    };
-
-    let Some(lesson) = Lesson::find(progress.lesson_id).await? else {
-        return Ok(serde_json::Value::Null);
-    };
-    let Some(module) = Module::find(lesson.module_id).await? else {
-        return Ok(serde_json::Value::Null);
-    };
-    let Some(course) = Course::find(module.course_id).await? else {
-        return Ok(serde_json::Value::Null);
-    };
-    if !course.published || !lesson.published {
+        .get()
+        .await?;
+    if progresses.is_empty() {
         return Ok(serde_json::Value::Null);
     }
 
-    Ok(serde_json::json!({
-        "lesson": {
-            "id": lesson.id,
-            "title": lesson.title,
-        },
-        "course": {
-            "id": course.id,
-            "title": course.title,
-        },
-        "moduleTitle": module.title,
-        "positionSeconds": progress.position_seconds,
-        "durationSeconds": lesson.duration_seconds,
-    }))
+    let lesson_ids: Vec<u64> = progresses.iter().map(|progress| progress.lesson_id).collect();
+    let lessons: HashMap<u64, Lesson> = Lesson::query()
+        .filter(Lesson::id.is_in(lesson_ids) & Lesson::published.eq(true))
+        .get()
+        .await?
+        .into_iter()
+        .map(|lesson| (lesson.id, lesson))
+        .collect();
+    let module_ids: Vec<u64> = lessons.values().map(|lesson| lesson.module_id).collect();
+    let modules: HashMap<u64, Module> = Module::query()
+        .filter(Module::id.is_in(module_ids))
+        .get()
+        .await?
+        .into_iter()
+        .map(|module| (module.id, module))
+        .collect();
+    let course_ids: Vec<u64> = modules.values().map(|module| module.course_id).collect();
+    let courses: HashMap<u64, Course> = Course::query()
+        .filter(Course::id.is_in(course_ids) & Course::published.eq(true))
+        .get()
+        .await?
+        .into_iter()
+        .map(|course| (course.id, course))
+        .collect();
+
+    for progress in progresses {
+        let Some(lesson) = lessons.get(&progress.lesson_id) else {
+            continue;
+        };
+        let Some(module) = modules.get(&lesson.module_id) else {
+            continue;
+        };
+        let Some(course) = courses.get(&module.course_id) else {
+            continue;
+        };
+
+        return Ok(serde_json::json!({
+            "lesson": {
+                "id": lesson.id,
+                "title": lesson.title,
+            },
+            "course": {
+                "id": course.id,
+                "title": course.title,
+            },
+            "moduleTitle": module.title,
+            "positionSeconds": progress.position_seconds,
+            "durationSeconds": lesson.duration_seconds,
+        }));
+    }
+
+    Ok(serde_json::Value::Null)
 }
 
 pub async fn index(
