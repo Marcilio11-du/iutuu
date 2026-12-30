@@ -1,3 +1,4 @@
+mod activity;
 mod course;
 mod lesson;
 mod lesson_progress;
@@ -8,6 +9,7 @@ mod upload;
 mod upload_part;
 mod user;
 
+pub use activity::Activity;
 pub use course::{Course, CourseFactory, CoursePolicy};
 pub use lesson::{Lesson, LessonFactory, LessonPolicy};
 pub use lesson_progress::LessonProgress;
