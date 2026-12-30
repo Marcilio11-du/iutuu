@@ -3,6 +3,12 @@ use laravel::auth::ResetPasswordEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
+fn database_sessions_app() -> Application {
+    app::testing::configure()
+        .with_env("SESSION_DRIVER", "database")
+        .create()
+}
+
 async fn request_reset_token(app: &Application, email: &str) -> String {
     let mail = mail::fake();
 
@@ -125,6 +131,39 @@ async fn unknown_emails_get_the_same_response_without_an_email(app: Application)
 
 #[laravel::test]
 async fn resetting_the_password_revokes_existing_sessions(app: Application) -> laravel::Result<()> {
+    let user = User::factory().student().create().await?;
+
+    let login = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await;
+    login.assert_redirect_to("/").assert_authenticated_as(&user);
+
+    let token = request_reset_token(&app, &user.email).await;
+    app.post("/reset-password")
+        .form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", "new-password"),
+            ("password_confirmation", "new-password"),
+        ])
+        .await
+        .assert_redirect_to("/login");
+
+    app.get("/")
+        .with_cookies_from(&login)
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("auth/Login")
+        .equals("flash.sessionRevoked", true);
+
+    Ok(())
+}
+
+#[laravel::test(app = database_sessions_app)]
+async fn resetting_the_password_revokes_existing_database_sessions(app: Application) -> laravel::Result<()> {
     let user = User::factory().student().create().await?;
 
     let login = app

@@ -14,15 +14,28 @@ pub enum SessionError {
 }
 
 pub async fn revoke_all(user_id: u64) -> laravel::Result<()> {
-    db::table("sessions")
-        .filter(col("user_id").eq(user_id as i64) & col("revoked_at").is_null())
-        .update(values! {
-            revoked_at: now().timestamp(),
-            payload: "{}",
-        })
-        .await?;
+    let user_id = user_id as i64;
+    let timestamp = now().timestamp();
 
-    Ok(())
+    db::transaction(async |_| {
+        db::table("sessions")
+            .filter(col("user_id").eq(user_id) & col("revoked_at").is_null())
+            .update(values! {
+                revoked_at: timestamp,
+                payload: "{}",
+            })
+            .await?;
+
+        // Passwords::reset schedules destroy_others, which deletes the user's rows at the
+        // end of the request. Detach the tombstones so the revoked notice reaches the device.
+        db::table("sessions")
+            .filter(col("user_id").eq(user_id))
+            .update(values! { user_id: None::<i64> })
+            .await?;
+
+        Ok(())
+    })
+    .await
 }
 
 pub async fn enforce_limit(user_id: u64, session_id: &str) -> laravel::Result<()> {
