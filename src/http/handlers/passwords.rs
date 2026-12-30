@@ -2,7 +2,8 @@ use laravel::auth::Passwords;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use laravel::validation::Valid;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::ValidRequest;
 
 use crate::models::User;
 
@@ -20,8 +21,14 @@ pub struct ForgotPassword {
 
 pub async fn send_reset_link(
     passwords: Passwords<User>,
-    Valid(form): Valid<ForgotPassword>,
+    form: ValidRequest<ForgotPassword>,
 ) -> laravel::Result<Redirect> {
+    let limit = Limit::per_minute(5);
+    let key = format!("forgot-password:{}|{}", form.email, form.request().ip());
+
+    rate_limit::check(&key, limit).await??;
+    rate_limit::hit(&key, limit).await?;
+
     passwords.send_reset_link(&form.email).await?;
 
     Ok(Redirect::back().with("status", "Se o email existir, enviámos instruções."))
@@ -52,9 +59,21 @@ pub struct ResetPassword {
 
 pub async fn reset_password(
     passwords: Passwords<User>,
-    Valid(form): Valid<ResetPassword>,
+    form: ValidRequest<ResetPassword>,
 ) -> laravel::Result<Redirect> {
-    let user = passwords.reset(&form.email, &form.token, &form.password).await?;
+    let limit = Limit::per_minute(5);
+    let key = format!("reset-password:{}|{}", form.email, form.request().ip());
+
+    rate_limit::check(&key, limit).await??;
+
+    let user = match passwords.reset(&form.email, &form.token, &form.password).await {
+        Ok(user) => user,
+        Err(error) => {
+            rate_limit::hit(&key, limit).await?;
+            return Err(error);
+        }
+    };
+    rate_limit::clear(&key).await?;
 
     crate::actions::sessions::revoke_all(user.id).await?;
 
