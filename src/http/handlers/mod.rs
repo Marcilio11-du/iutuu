@@ -2,6 +2,7 @@ pub mod courses;
 pub mod lesson_progress;
 pub mod lessons;
 pub mod modules;
+pub mod notes;
 pub mod passwords;
 pub mod profile;
 pub mod registration;

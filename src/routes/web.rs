@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    courses, lesson_progress, lessons, modules, passwords, profile, registration, sessions, settings, students,
+    courses, lesson_progress, lessons, modules, notes, passwords, profile, registration, sessions, settings, students,
     uploads, welcome,
 };
 
@@ -56,6 +56,12 @@ pub fn routes(route: &mut Router) {
         route.get("/lessons/{lesson}/progress", lesson_progress::show);
         route.put("/lessons/{lesson}/progress", lesson_progress::update);
         route.patch("/lessons/{lesson}/progress", lesson_progress::update);
+        route.get("/notes", notes::index);
+        route.get("/lessons/{lesson}/notes", notes::lesson_index);
+        route.post("/lessons/{lesson}/notes", notes::store);
+        route.put("/notes/{note}", notes::update);
+        route.patch("/notes/{note}", notes::update);
+        route.delete("/notes/{note}", notes::destroy);
         route.post("/lessons/{lesson}/uploads", uploads::store);
         route.get("/uploads/{upload}", uploads::show);
         route.patch("/uploads/{upload}", uploads::update);
