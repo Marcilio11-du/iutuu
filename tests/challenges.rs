@@ -197,6 +197,7 @@ async fn internal_attachment_urls_are_refused(app: Application) -> laravel::Resu
         "http://127.0.0.1/f.pdf",
         "http://169.254.169.254/latest",
         "ftp://example.com/f.pdf",
+        "/\\evil.example/f.pdf",
     ] {
         app.post("/challenges")
             .acting_as(&admin)
@@ -223,6 +224,34 @@ async fn internal_attachment_urls_are_refused(app: Application) -> laravel::Resu
         }))
         .await
         .assert_unprocessable();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn long_attachment_urls_are_stored(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let (course, _module) = course_with_module("Curso", true).await?;
+    let url = format!("https://example.com/{}", "a".repeat(400));
+
+    app.post("/challenges")
+        .acting_as(&admin)
+        .json(json!({
+            "title": "Desafio com anexo longo",
+            "body": "Enunciado",
+            "course_id": course.id,
+            "attachments": [{ "label": "Longo", "url": url }]
+        }))
+        .await
+        .assert_redirect_to("/challenges");
+
+    let challenge = Challenge::first_where(Challenge::title.eq("Desafio com anexo longo"))
+        .await?
+        .expect("challenge was created");
+    let attachment = ChallengeAttachment::first_where(ChallengeAttachment::challenge_id.eq(challenge.id))
+        .await?
+        .expect("attachment was created");
+    assert_eq!(attachment.url, url);
 
     Ok(())
 }

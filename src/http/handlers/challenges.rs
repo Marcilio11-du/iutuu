@@ -113,7 +113,15 @@ fn prepare_attachments(attachments: &[ChallengeAttachmentInput]) -> laravel::Res
             invalid!(attachments => "A etiqueta do anexo é obrigatória.");
         }
         let raw_url = attachment.url.trim();
-        let url = if raw_url.starts_with('/') && !raw_url.starts_with("//") {
+        let url = if raw_url.starts_with('/') {
+            if raw_url.starts_with("//")
+                || raw_url.contains('\\')
+                || raw_url
+                    .chars()
+                    .any(|character| character.is_control() || character.is_whitespace())
+            {
+                invalid!(attachments => "O endereço do anexo tem de ser um caminho relativo ou um endereço público HTTP(S).");
+            }
             raw_url.to_owned()
         } else {
             ensure_public_link(raw_url)?.0
