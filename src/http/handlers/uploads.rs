@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::time::Duration;
 
 use laravel::auth::Authenticated;
@@ -36,7 +37,7 @@ async fn response_for(upload: &Upload, r2: &R2Multipart) -> laravel::Result<Uplo
         .order_by(UploadPart::part_number.asc())
         .get()
         .await?;
-    let done: Vec<i32> = parts.iter().map(|part| part.part_number).collect();
+    let done: HashSet<i32> = parts.iter().map(|part| part.part_number).collect();
 
     let mut missing_parts = Vec::new();
     if upload.status == UploadStatus::Uploading {
@@ -67,7 +68,7 @@ async fn response_for(upload: &Upload, r2: &R2Multipart) -> laravel::Result<Uplo
 #[laravel::input]
 #[validate(authorize(UploadPolicy::create))]
 pub struct NewUpload {
-    #[validate(required, max_length(255))]
+    #[validate(required, max_length(200))]
     pub filename: String,
     #[validate(required, min_value(1), max_value(10000))]
     pub parts_total: i32,
@@ -82,6 +83,14 @@ pub async fn store(
     user.authorize(UploadPolicy::create, ()).await?;
 
     let filename = form.filename.trim();
+    if filename.is_empty()
+        || filename == "."
+        || filename == ".."
+        || filename.contains(['/', '\\'])
+        || filename.chars().any(char::is_control)
+    {
+        invalid!(filename => "O nome do ficheiro não é válido.");
+    }
     let object_key = format!("videos/lessons/{}/{}", lesson.id, filename);
     let multipart_upload_id = r2.start(&object_key).await?;
 
@@ -112,6 +121,7 @@ pub async fn show(
 #[validate(authorize(UploadPolicy::update, route("upload")))]
 pub struct UpdateUpload {
     pub part_number: Option<i32>,
+    #[validate(max_length(255))]
     pub etag: Option<String>,
 }
 
@@ -159,20 +169,25 @@ pub async fn update(
             r2.complete(&upload.object_key, &upload.multipart_upload_id, &etags)
                 .await?;
 
-            update!(upload {
-                status: UploadStatus::Completed
-            })
-            .await?;
+            db::transaction(async |_| {
+                update!(upload {
+                    status: UploadStatus::Completed
+                })
+                .await?;
 
-            let mut lesson = Lesson::find_or_fail(upload.lesson_id).await?;
-            update!(lesson {
-                video_key: Some(upload.object_key.clone())
-            })
-            .await?;
-            create!(ProcessingJob {
-                lesson: &lesson,
-                upload: &upload,
-                status: ProcessingStatus::Pending,
+                let mut lesson = Lesson::find_or_fail(upload.lesson_id).await?;
+                update!(lesson {
+                    video_key: Some(upload.object_key.clone())
+                })
+                .await?;
+                create!(ProcessingJob {
+                    lesson: &lesson,
+                    upload: &upload,
+                    status: ProcessingStatus::Pending,
+                })
+                .await?;
+
+                Ok(())
             })
             .await?;
         }
@@ -187,6 +202,10 @@ pub async fn destroy(
     upload: Upload,
 ) -> laravel::Result<Json<serde_json::Value>> {
     user.authorize(UploadPolicy::delete, &upload).await?;
+
+    if upload.status == UploadStatus::Completed {
+        laravel::abort!(409, "Um envio concluído não pode ser eliminado.");
+    }
 
     if upload.status == UploadStatus::Uploading {
         r2.abort(&upload.object_key, &upload.multipart_upload_id).await?;

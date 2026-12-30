@@ -94,6 +94,13 @@ async fn admins_can_upload_in_parts_resume_and_complete(app: Application) -> lar
         Some(format!("videos/lessons/{}/video.mp4", lesson.id).as_str())
     );
 
+    app.delete(format!("/uploads/{upload_id}"))
+        .acting_as(&admin)
+        .await
+        .assert_status(409);
+    assert!(Upload::find(upload_id).await?.is_some());
+    app.assert_database_count("processing_jobs", 1).await;
+
     Ok(())
 }
 
@@ -152,8 +159,31 @@ async fn invalid_parts_are_rejected_and_uploads_can_be_aborted(app: Application)
         .acting_as(&admin)
         .json(json!({ "filename": "video.mp4", "parts_total": 2 }))
         .await;
+    app.post(format!("/lessons/{}/uploads", lesson.id))
+        .acting_as(&admin)
+        .json(json!({ "filename": "../video.mp4", "parts_total": 2 }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["filename"]);
+
+    let long_name = "a".repeat(201);
+    app.post(format!("/lessons/{}/uploads", lesson.id))
+        .acting_as(&admin)
+        .json(json!({ "filename": long_name, "parts_total": 2 }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["filename"]);
+
     created.assert_ok();
     let upload_id = created.json()["id"].as_u64().expect("upload id");
+
+    let long_etag = "e".repeat(256);
+    app.patch(format!("/uploads/{upload_id}"))
+        .acting_as(&admin)
+        .json(json!({ "part_number": 1, "etag": long_etag }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["etag"]);
 
     app.patch(format!("/uploads/{upload_id}"))
         .acting_as(&admin)
