@@ -41,6 +41,7 @@ fn cipher_uses_a_fresh_nonce_and_authenticates_the_ciphertext(_app: Application)
     assert!(cipher.decrypt(&first.nonce, &tampered).is_err());
 
     assert!(KeyCipher::from_hex("not-hex", "v1").is_err());
+    assert!(KeyCipher::from_hex("é", "v1").is_err());
     assert!(KeyCipher::from_hex(&"22".repeat(31), "v1").is_err());
 
     Ok(())
@@ -67,7 +68,8 @@ async fn profile_allows_clipboard_read(app: Application) -> laravel::Result<()> 
         .acting_as(&student)
         .await
         .assert_ok()
-        .assert_header("permissions-policy", "clipboard-read=(self)");
+        .assert_header("permissions-policy", "clipboard-read=(self)")
+        .assert_see("name=\"csrf-token\"");
 
     Ok(())
 }

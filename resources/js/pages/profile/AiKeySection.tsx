@@ -78,7 +78,12 @@ export default function AiKeySection() {
             try {
                 const response = await fetch('/api/me/ai-key', {
                     method: 'PUT',
-                    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN':
+                            document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                    },
                     body: JSON.stringify({ api_key: key }),
                 });
                 if (response.ok) {
@@ -182,7 +187,10 @@ export default function AiKeySection() {
         try {
             const response = await fetch('/api/me/ai-key', {
                 method: 'DELETE',
-                headers: { Accept: 'application/json' },
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                },
             });
             if (!response.ok) {
                 setError('Não foi possível remover a chave.');

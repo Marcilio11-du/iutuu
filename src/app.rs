@@ -19,7 +19,6 @@ pub fn configure() -> ApplicationBuilder {
                 let config = app.config().section::<crate::config::services::R2>();
                 crate::services::r2::R2Multipart::from_config(config)
             });
-            app.singleton_as(|_app| async move { crate::services::assistant::from_config() });
         })
         .with_routing(|routing, _| {
             routing

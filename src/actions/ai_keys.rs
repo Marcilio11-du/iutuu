@@ -40,14 +40,14 @@ pub fn is_gemini_key_format(key: &str) -> bool {
 }
 
 fn decode_hex(input: &str) -> Option<Vec<u8>> {
-    if !input.len().is_multiple_of(2) {
+    let raw = input.as_bytes();
+    if !raw.len().is_multiple_of(2) {
         return None;
     }
-    let mut bytes = Vec::with_capacity(input.len() / 2);
-    let chars: Vec<char> = input.chars().collect();
-    for pair in chars.chunks(2) {
-        let high = pair[0].to_digit(16)?;
-        let low = pair[1].to_digit(16)?;
+    let mut bytes = Vec::with_capacity(raw.len() / 2);
+    for &[high, low] in raw.as_chunks::<2>().0 {
+        let high = (high as char).to_digit(16)?;
+        let low = (low as char).to_digit(16)?;
         bytes.push(((high << 4) | low) as u8);
     }
     Some(bytes)
