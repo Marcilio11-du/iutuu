@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{registration, sessions, welcome};
+use crate::http::handlers::{registration, sessions, settings, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -15,6 +15,8 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
+        route.get("/settings", settings::show);
+        route.put("/settings", settings::update);
     });
 
     route.fallback(async || laravel::abort(404));
