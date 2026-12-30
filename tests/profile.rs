@@ -1,6 +1,12 @@
 use app::models::User;
 use laravel::testing::prelude::*;
 
+fn database_sessions_app() -> Application {
+    app::testing::configure()
+        .with_env("SESSION_DRIVER", "database")
+        .create()
+}
+
 #[laravel::test]
 async fn guests_cannot_access_the_profile(app: Application) {
     app.get("/profile").await.assert_redirect_to("/login");
@@ -126,6 +132,39 @@ async fn updating_the_email_rejects_another_accounts_email(app: Application) -> 
 
     let user = User::find_or_fail(user.id).await?;
     assert_ne!(user.email, other.email);
+
+    Ok(())
+}
+
+#[laravel::test(app = database_sessions_app)]
+async fn changing_the_password_revokes_the_other_sessions(app: Application) -> laravel::Result<()> {
+    let user = User::factory().student().create().await?;
+
+    let other_device = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await;
+    other_device.assert_redirect_to("/").assert_authenticated_as(&user);
+
+    app.put("/profile")
+        .acting_as(&user)
+        .form([
+            ("current_password", "password"),
+            ("password", "new-password"),
+            ("password_confirmation", "new-password"),
+        ])
+        .await
+        .assert_redirect_to("/profile")
+        .assert_authenticated_as(&user);
+
+    app.get("/")
+        .with_cookies_from(&other_device)
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("auth/Login")
+        .equals("flash.sessionRevoked", true);
 
     Ok(())
 }

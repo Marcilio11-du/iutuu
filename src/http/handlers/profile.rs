@@ -37,6 +37,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     if let Some(password) = form.password.as_ref() {
         auth.update_password(password).await?;
+        crate::actions::sessions::revoke_all(user.id).await?;
     }
 
     let name = form
