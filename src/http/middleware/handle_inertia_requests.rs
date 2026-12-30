@@ -5,9 +5,16 @@ pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let session_revoked = request
+            .session()
+            .ok()
+            .and_then(|session| session.pull::<bool>("sessionRevoked"))
+            .unwrap_or(false);
+
         Ok(props! {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            flash => props! { sessionRevoked => session_revoked },
         })
     }
 
