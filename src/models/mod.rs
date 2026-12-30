@@ -1,5 +1,6 @@
 mod course;
 mod lesson;
+mod lesson_progress;
 mod module;
 mod processing_job;
 mod upload;
@@ -8,6 +9,7 @@ mod user;
 
 pub use course::{Course, CourseFactory, CoursePolicy};
 pub use lesson::{Lesson, LessonFactory, LessonPolicy};
+pub use lesson_progress::LessonProgress;
 pub use module::{Module, ModuleFactory, ModulePolicy};
 pub use processing_job::{ProcessingJob, ProcessingStatus};
 pub use upload::{Upload, UploadPolicy, UploadStatus};
