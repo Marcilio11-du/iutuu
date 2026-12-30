@@ -13,6 +13,18 @@ pub enum SessionError {
     AccountInactive,
 }
 
+pub async fn revoke_all(user_id: u64) -> laravel::Result<()> {
+    db::table("sessions")
+        .filter(col("user_id").eq(user_id as i64) & col("revoked_at").is_null())
+        .update(values! {
+            revoked_at: now().timestamp(),
+            payload: "{}",
+        })
+        .await?;
+
+    Ok(())
+}
+
 pub async fn enforce_limit(user_id: u64, session_id: &str) -> laravel::Result<()> {
     let user_id = user_id as i64;
     let lifetime: Duration = *laravel::config().session.lifetime;

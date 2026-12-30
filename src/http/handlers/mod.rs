@@ -1,3 +1,4 @@
+pub mod passwords;
 pub mod registration;
 pub mod sessions;
 pub mod settings;

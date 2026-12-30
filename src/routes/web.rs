@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{registration, sessions, settings, students, welcome};
+use crate::http::handlers::{passwords, registration, sessions, settings, students, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -11,6 +11,10 @@ pub fn routes(route: &mut Router) {
         route.post("/login", sessions::store);
         route.get("/register", registration::create);
         route.post("/register", registration::store);
+        route.get("/forgot-password", passwords::show_forgot_password);
+        route.post("/forgot-password", passwords::send_reset_link);
+        route.get("/reset-password/{token}", passwords::show_reset_password);
+        route.post("/reset-password", passwords::reset_password);
     });
 
     route.middleware(Authenticate).group(|route| {
