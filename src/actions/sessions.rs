@@ -1,9 +1,17 @@
 use std::time::Duration;
 
 use laravel::db::{self, col, values};
+use laravel::errors::Status;
 use laravel::now;
 
 const MAX_ACTIVE_SESSIONS: u64 = 2;
+
+#[derive(Debug, thiserror::Error, Status)]
+pub enum SessionError {
+    #[error("Esta conta está desactivada. Fala com o administrador.")]
+    #[status(403)]
+    AccountInactive,
+}
 
 pub async fn enforce_limit(user_id: u64, session_id: &str) -> laravel::Result<()> {
     let user_id = user_id as i64;
@@ -14,12 +22,15 @@ pub async fn enforce_limit(user_id: u64, session_id: &str) -> laravel::Result<()
         .unwrap_or(laravel::time::Timestamp::MIN);
 
     db::transaction(async |_| {
-        db::table("users")
+        let locked = db::table("users")
             .filter(col("id").eq(user_id))
-            .select(["id"])
+            .select(["active"])
             .lock_for_update()
-            .first::<(i64,)>()
+            .first::<(bool,)>()
             .await?;
+        if !matches!(locked, Some((true,))) {
+            return Err(SessionError::AccountInactive.into());
+        }
 
         // The current session row is written below, so only the other live sessions take slots.
         let active = db::table("sessions").filter(
