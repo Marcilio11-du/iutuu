@@ -1,4 +1,5 @@
 mod activity;
+mod ai_key;
 mod challenge;
 mod course;
 mod lesson;
@@ -13,6 +14,7 @@ mod upload_part;
 mod user;
 
 pub use activity::Activity;
+pub use ai_key::AiKey;
 pub use challenge::{Challenge, ChallengeAttachment, ChallengeCompletion, ChallengePolicy};
 pub use course::{Course, CourseFactory, CoursePolicy};
 pub use lesson::{Lesson, LessonFactory, LessonPolicy};

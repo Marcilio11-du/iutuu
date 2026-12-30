@@ -1,5 +1,6 @@
 # Ambiente de desenvolvimento: só a base de dados.
 # A aplicação corre no teu computador (`laravel dev`) e liga-se a este PostgreSQL.
+# A aplicação local lê AI_KEY_MASTER_KEY (64 hex) e AI_KEY_ID do .env (ver .env.example).
 name: iutuu
 
 services:
