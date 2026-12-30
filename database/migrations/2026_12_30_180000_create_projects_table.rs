@@ -5,7 +5,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         .create("projects", |table| {
             table.id();
             table.string("title");
-            table.string("cover_url").nullable();
+            table.text("cover_url").nullable();
             table.text("description");
             table.timestamps();
         })

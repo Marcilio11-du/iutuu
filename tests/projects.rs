@@ -82,6 +82,10 @@ async fn internal_and_unsupported_link_urls_are_refused(app: Application) -> lar
         "http://192.168.1.1/admin",
         "http://169.254.169.254/latest/meta-data",
         "http://[::1]/admin",
+        "http://[::ffff:127.0.0.1]/admin",
+        "http://127.1/admin",
+        "http://0177.0.0.1/admin",
+        "http://0x7f.0.0.1/admin",
         "http://intranet/admin",
         "http://servico.local/admin",
         "ftp://example.com/file",
@@ -105,6 +109,17 @@ async fn internal_and_unsupported_link_urls_are_refused(app: Application) -> lar
         .json(json!({
             "title": "Projecto recusado",
             "cover_url": "http://127.0.0.1/capa.png",
+            "description": "",
+            "links": []
+        }))
+        .await
+        .assert_unprocessable();
+
+    app.post("/projects")
+        .acting_as(&admin)
+        .json(json!({
+            "title": "Projecto recusado",
+            "cover_url": "/\\evil.example/capa.png",
             "description": "",
             "links": []
         }))
@@ -192,6 +207,35 @@ async fn only_admins_can_manage_projects(app: Application) -> laravel::Result<()
             .await?
             .is_empty()
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn long_public_urls_are_stored(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let url = format!("https://example.com/{}", "a".repeat(400));
+    let cover = format!("https://cdn.example.com/{}", "b".repeat(400));
+
+    app.post("/projects")
+        .acting_as(&admin)
+        .json(json!({
+            "title": "Projecto com URLs longas",
+            "cover_url": cover,
+            "description": "Descrição",
+            "links": [{ "label": "Longo", "url": url }]
+        }))
+        .await
+        .assert_redirect_to("/projects");
+
+    let project = Project::first_where(Project::title.eq("Projecto com URLs longas"))
+        .await?
+        .expect("project was created");
+    assert_eq!(project.cover_url.as_deref(), Some(cover.as_str()));
+    let link = ProjectLink::first_where(ProjectLink::project_id.eq(project.id))
+        .await?
+        .expect("link was created");
+    assert_eq!(link.url, url);
 
     Ok(())
 }

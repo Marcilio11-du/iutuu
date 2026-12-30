@@ -63,12 +63,27 @@ fn host_is_public(host: &str) -> bool {
     if let Ok(ip) = host.parse::<IpAddr>() {
         return is_public_ip(ip);
     }
+    if looks_like_ipv4_number(&host) {
+        return false;
+    }
 
     host.contains('.')
         && host
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || character == '-' || character == '.')
         && !host.split('.').any(|label| label.is_empty())
+}
+
+/// Whether every label looks like an IPv4 number, which browsers may resolve as a
+/// shorthand address such as `127.1`, `0177.0.0.1`, or `0x7f.0.0.1`.
+fn looks_like_ipv4_number(host: &str) -> bool {
+    host.split('.').all(|label| {
+        if let Some(hex) = label.strip_prefix("0x").or_else(|| label.strip_prefix("0X")) {
+            !hex.is_empty() && hex.chars().all(|character| character.is_ascii_hexdigit())
+        } else {
+            !label.is_empty() && label.chars().all(|character| character.is_ascii_digit())
+        }
+    })
 }
 
 /// Validate that a URL uses HTTP(S) and points at a public host, returning the

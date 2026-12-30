@@ -53,7 +53,15 @@ fn ensure_cover(raw: Option<&str>) -> laravel::Result<Option<String>> {
     if raw.is_empty() {
         return Ok(None);
     }
-    if raw.starts_with('/') && !raw.starts_with("//") {
+    if raw.starts_with('/') {
+        if raw.starts_with("//")
+            || raw.contains('\\')
+            || raw
+                .chars()
+                .any(|character| character.is_control() || character.is_whitespace())
+        {
+            invalid!(cover_url => "A capa tem de ser um caminho relativo ou um endereço público HTTP(S).");
+        }
         return Ok(Some(raw.to_owned()));
     }
     match public_link_url(raw) {
@@ -76,6 +84,7 @@ pub struct NewProject {
     #[validate(required, max_length(255))]
     pub title: String,
     #[serde(default)]
+    #[validate(max_length(500))]
     pub cover_url: Option<String>,
     #[serde(default)]
     #[validate(max_length(20_000))]
@@ -91,6 +100,7 @@ pub struct UpdateProject {
     #[validate(required, max_length(255))]
     pub title: String,
     #[serde(default)]
+    #[validate(max_length(500))]
     pub cover_url: Option<String>,
     #[serde(default)]
     #[validate(max_length(20_000))]
