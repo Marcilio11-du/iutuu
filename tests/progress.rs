@@ -13,6 +13,7 @@ async fn lesson_with_duration(duration_seconds: i64) -> laravel::Result<(Course,
         module: &module,
         title: "Aula",
         duration_seconds: duration_seconds,
+        published: true,
     })
     .await?;
     Ok((course, lesson))
@@ -102,8 +103,26 @@ async fn completing_lessons_updates_the_course_percentage(app: Application) -> l
         module: &module,
         title: "Segunda",
         duration_seconds: 100,
+        published: true,
     })
     .await?;
+    let draft = create!(Lesson {
+        module: &module,
+        title: "Rascunho",
+        duration_seconds: 100,
+        published: false,
+    })
+    .await?;
+
+    app.get(format!("/lessons/{}/progress", draft.id))
+        .acting_as(&student)
+        .await
+        .assert_not_found();
+    app.put(format!("/lessons/{}/progress", draft.id))
+        .acting_as(&student)
+        .json(json!({ "position_seconds": 90 }))
+        .await
+        .assert_not_found();
 
     app.put(format!("/lessons/{}/progress", first.id))
         .acting_as(&student)
