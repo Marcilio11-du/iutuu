@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    courses, lessons, modules, passwords, profile, registration, sessions, settings, students, welcome,
+    courses, lessons, modules, passwords, profile, registration, sessions, settings, students, uploads, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -52,6 +52,11 @@ pub fn routes(route: &mut Router) {
         route.get("/lessons/{lesson}/edit", lessons::edit);
         route.put("/lessons/{lesson}", lessons::update);
         route.delete("/lessons/{lesson}", lessons::destroy);
+        route.post("/lessons/{lesson}/uploads", uploads::store);
+        route.get("/uploads/{upload}", uploads::show);
+        route.patch("/uploads/{upload}", uploads::update);
+        route.put("/uploads/{upload}", uploads::update);
+        route.delete("/uploads/{upload}", uploads::destroy);
     });
 
     route.fallback(async || laravel::abort(404));

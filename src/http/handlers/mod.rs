@@ -7,4 +7,5 @@ pub mod registration;
 pub mod sessions;
 pub mod settings;
 pub mod students;
+pub mod uploads;
 pub mod welcome;

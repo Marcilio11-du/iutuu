@@ -14,6 +14,12 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
+        .with_services(|app| {
+            app.singleton(|app| async move {
+                let config = app.config().section::<crate::config::services::R2>();
+                crate::services::r2::R2Multipart::from_config(config)
+            });
+        })
         .with_routing(|routing, _| {
             routing
                 .web(routes::web::routes)
