@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity, courses, history, lesson_progress, lessons, modules, notes, passwords, profile, projects, ratings,
-    registration, sessions, settings, students, uploads, welcome,
+    activity, challenges, courses, history, lesson_progress, lessons, modules, notes, passwords, profile, projects,
+    ratings, registration, sessions, settings, students, uploads, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -24,6 +24,17 @@ pub fn routes(route: &mut Router) {
         route.post("/logout", sessions::destroy);
         route.get("/activity", activity::show);
         route.get("/history", history::index);
+        route.get("/challenges", challenges::index);
+        route.get("/challenges/create", challenges::create);
+        route.post("/challenges", challenges::store);
+        route.get("/challenges/{challenge}", challenges::show);
+        route.get("/challenges/{challenge}/edit", challenges::edit);
+        route.put("/challenges/{challenge}", challenges::update);
+        route.patch("/challenges/{challenge}", challenges::update);
+        route.delete("/challenges/{challenge}", challenges::destroy);
+        route.post("/challenges/{challenge}/complete", challenges::complete);
+        route.delete("/challenges/{challenge}/complete", challenges::uncomplete);
+        route.put("/challenges/{challenge}/completion", challenges::set_completion);
         route.get("/projects", projects::index);
         route.get("/projects/create", projects::create);
         route.post("/projects", projects::store);
