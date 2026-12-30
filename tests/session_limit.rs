@@ -1,5 +1,7 @@
+use std::time::Duration;
+
 use app::models::User;
-use laravel::db::{self, col};
+use laravel::db::{self, col, values};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
@@ -64,6 +66,50 @@ async fn simultaneous_logins_never_leave_more_than_two_sessions(app: Application
     second.assert_redirect_to("/").assert_authenticated_as(&user);
 
     assert!(active_sessions(user.id).await? <= 2);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_database_sessions)]
+async fn expired_sessions_do_not_count_towards_the_limit(app: Application) -> laravel::Result<()> {
+    let user = User::factory().student().create().await?;
+    let now = laravel::now().timestamp();
+    let lifetime: Duration = *laravel::config().session.lifetime;
+    let expired_at = now
+        .checked_sub(lifetime + Duration::from_secs(60))
+        .expect("timestamp within range");
+    let active_created_at = expired_at
+        .checked_sub(Duration::from_secs(3600))
+        .expect("timestamp within range");
+
+    // The live session was created before the expired one, so counting the expired
+    // row towards the limit would evict the live session instead.
+    db::table("sessions")
+        .insert(values! {
+            id: "live-session",
+            user_id: user.id as i64,
+            payload: "{}",
+            last_activity: now,
+            created_at: active_created_at,
+        })
+        .await?;
+    db::table("sessions")
+        .insert(values! {
+            id: "expired-session",
+            user_id: user.id as i64,
+            payload: "{}",
+            last_activity: expired_at,
+            created_at: expired_at,
+        })
+        .await?;
+
+    login(&app, &user).await.assert_redirect_to("/");
+
+    let evicted = db::table("sessions")
+        .filter(col("id").eq("live-session") & col("revoked_at").is_not_null())
+        .exists()
+        .await?;
+    assert!(!evicted, "an expired session must not count towards the limit");
 
     Ok(())
 }

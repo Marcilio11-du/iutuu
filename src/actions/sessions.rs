@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use laravel::db::{self, col, values};
 use laravel::now;
 
@@ -5,6 +7,11 @@ const MAX_ACTIVE_SESSIONS: u64 = 2;
 
 pub async fn enforce_limit(user_id: u64, session_id: &str) -> laravel::Result<()> {
     let user_id = user_id as i64;
+    let lifetime: Duration = *laravel::config().session.lifetime;
+    let cutoff = now()
+        .timestamp()
+        .checked_sub(lifetime)
+        .unwrap_or(laravel::time::Timestamp::MIN);
 
     db::transaction(async |_| {
         db::table("users")
@@ -14,22 +21,17 @@ pub async fn enforce_limit(user_id: u64, session_id: &str) -> laravel::Result<()
             .first::<(i64,)>()
             .await?;
 
-        let active = db::table("sessions").filter(col("user_id").eq(user_id) & col("revoked_at").is_null());
-        let current_is_active = db::table("sessions")
-            .filter(col("id").eq(session_id) & col("user_id").eq(user_id) & col("revoked_at").is_null())
-            .exists()
-            .await?;
-        let count = active.count().await?;
-        let allowed = if current_is_active {
-            MAX_ACTIVE_SESSIONS
-        } else {
-            MAX_ACTIVE_SESSIONS - 1
-        };
-        let excess = count.saturating_sub(allowed);
+        // The current session row is written below, so only the other live sessions take slots.
+        let active = db::table("sessions").filter(
+            col("user_id").eq(user_id)
+                & col("revoked_at").is_null()
+                & col("id").ne(session_id)
+                & col("last_activity").ge(cutoff),
+        );
+        let excess = active.count().await?.saturating_sub(MAX_ACTIVE_SESSIONS - 1);
 
         if excess > 0 {
             let oldest: Vec<String> = active
-                .filter(col("id").ne(session_id))
                 .order_by(col("created_at").asc())
                 .order_by(col("id").asc())
                 .limit(excess)
