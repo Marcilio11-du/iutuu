@@ -47,7 +47,7 @@ pub struct RateCourse {
     pub score: i32,
     #[serde(default)]
     #[validate(max_length(2000))]
-    pub comment: String,
+    pub comment: Option<String>,
 }
 
 async fn course_scores(course_id: u64) -> laravel::Result<(Option<f64>, usize)> {
@@ -88,12 +88,12 @@ pub async fn rate(
 ) -> laravel::Result<Json<RatingSummary>> {
     user.authorize(CoursePolicy::view, &course).await?;
 
-    let comment = form.comment.trim();
+    let comment = form.comment.as_deref().unwrap_or("").trim();
     let existing = Rating::first_where(Rating::user_id.eq(user.id) & Rating::course_id.eq(course.id)).await?;
     if let Some(mut rating) = existing {
         update!(rating {
             score: form.score,
-            comment: comment,
+            comment: comment.to_owned(),
         })
         .await?;
     } else {
@@ -101,7 +101,7 @@ pub async fn rate(
             user: &user,
             course: &course,
             score: form.score,
-            comment: comment,
+            comment: comment.to_owned(),
         })
         .await?;
     }

@@ -46,7 +46,7 @@ async fn students_rate_courses_and_see_the_average(app: Application) -> laravel:
 
     app.put(format!("/courses/{}/rating", course.id))
         .acting_as(&bruno)
-        .json(json!({ "score": 4 }))
+        .json(json!({ "score": 4, "comment": "" }))
         .await
         .assert_ok()
         .assert_json_path("average", 4.5)
