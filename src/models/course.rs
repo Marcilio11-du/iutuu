@@ -11,6 +11,8 @@ pub struct Course {
     #[default]
     pub description: String,
     #[default]
+    pub area: String,
+    #[default]
     pub published: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -60,5 +62,9 @@ impl CourseFactory {
 
     pub fn published(self) -> Self {
         self.state(|course, _| course.published(true))
+    }
+
+    pub fn in_area(self, area: &'static str) -> Self {
+        self.state(move |course, _| course.area(area))
     }
 }
