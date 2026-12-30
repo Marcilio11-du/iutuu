@@ -5,19 +5,18 @@ use laravel::config::{self, Env};
 fn filesystems(env: &Env) -> Filesystems {
     let mut filesystems = Filesystems::from_env(env);
 
-    let account = env.get::<String>("R2_ACCOUNT_ID").unwrap_or_default();
-    let access_key = env.get::<String>("R2_ACCESS_KEY_ID").unwrap_or_default();
-    let secret_key = env.get::<String>("R2_SECRET_ACCESS_KEY").unwrap_or_default();
     let bucket = env.get::<String>("R2_BUCKET").unwrap_or_default();
-    let endpoint = if account.is_empty() {
-        String::new()
-    } else {
-        format!("https://{account}.r2.cloudflarestorage.com")
-    };
+    let mut disk = S3Disk::new(bucket, "auto");
 
-    let mut disk = S3Disk::new(bucket, "auto")
-        .credentials(access_key, secret_key)
-        .endpoint(endpoint);
+    if let Some(account) = env.get::<String>("R2_ACCOUNT_ID") {
+        disk = disk.endpoint(format!("https://{account}.r2.cloudflarestorage.com"));
+    }
+    if let (Some(access_key), Some(secret_key)) = (
+        env.get::<String>("R2_ACCESS_KEY_ID"),
+        env.get::<String>("R2_SECRET_ACCESS_KEY"),
+    ) {
+        disk = disk.credentials(access_key, secret_key);
+    }
     if let Some(public_url) = env.get::<String>("R2_PUBLIC_URL") {
         disk = disk.public_url(public_url);
     }
