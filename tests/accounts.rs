@@ -57,3 +57,25 @@ async fn registration_creates_accounts_when_the_key_is_on(_app: Application) -> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn duplicate_emails_are_rejected_for_every_origin(app: Application) -> laravel::Result<()> {
+    settings::set_registration_open(true).await?;
+    create_account(AccountOrigin::Registration, account("Ana", "Ana@Example.com")).await?;
+
+    for origin in [AccountOrigin::Registration, AccountOrigin::Admin] {
+        let error = create_account(origin, account("Outra", " ana@example.com "))
+            .await
+            .unwrap_err();
+
+        assert!(matches!(
+            error.downcast_ref::<CreateAccountError>(),
+            Some(CreateAccountError::EmailTaken)
+        ));
+        assert_eq!(error.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    }
+
+    app.assert_database_count("users", 1).await;
+
+    Ok(())
+}
