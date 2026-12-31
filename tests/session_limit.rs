@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use app::actions::sessions;
 use app::models::User;
 use laravel::db::{self, col, values};
 use laravel::testing::TestResponse;
@@ -110,6 +111,27 @@ async fn expired_sessions_do_not_count_towards_the_limit(app: Application) -> la
         .exists()
         .await?;
     assert!(!evicted, "an expired session must not count towards the limit");
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_database_sessions)]
+async fn logging_in_again_from_the_same_session_does_not_revoke_it(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().student().create().await?;
+
+    sessions::enforce_limit(user.id, "other-browser-session").await?;
+    sessions::enforce_limit(user.id, "same-browser-session").await?;
+    sessions::enforce_limit(user.id, "same-browser-session").await?;
+
+    assert_eq!(active_sessions(user.id).await?, 2);
+
+    for session_id in ["other-browser-session", "same-browser-session"] {
+        let revoked = db::table("sessions")
+            .filter(col("id").eq(session_id) & col("revoked_at").is_not_null())
+            .exists()
+            .await?;
+        assert!(!revoked, "logging in again with the same session must not revoke it");
+    }
 
     Ok(())
 }
