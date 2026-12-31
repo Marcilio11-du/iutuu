@@ -1,6 +1,6 @@
 # Arquitectura
 
-Visão de conjunto da aplicação em produção. As decisões estão em [docs/adr](adr/README.md).
+Visão de conjunto da aplicação em produção. As decisões estão em [docs/adr](adr/README.md). Ver também o [modelo de dados](modelo-de-dados.md) e os [módulos](modulos.md).
 
 ```mermaid
 flowchart TB
@@ -39,7 +39,7 @@ flowchart TB
 | Cloudflare | DNS e túnel de entrada | [0003](adr/0003-entrada-cloudflare.md) |
 | R2 e worker | Armazenamento e processamento de vídeo | [0004](adr/0004-video.md) |
 | Contas e sessões | Criação só pelo admin; máximo de duas sessões | [0005](adr/0005-contas-e-sessoes.md) |
-| Assistente de IA | Gemini Flash com a legenda da aula | [0006](adr/0006-assistente-ia.md) |
+| Assistente de IA | Gemini Flash com a linha do tempo da aula (fala e ecrã) | [0006](adr/0006-assistente-ia.md) |
 | Docker | PostgreSQL em desenvolvimento; imagem da aplicação em produção, publicada no GHCR | [0007](adr/0007-docker.md) |
 
 ## Fluxo de upload
