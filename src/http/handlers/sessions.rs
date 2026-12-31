@@ -23,7 +23,7 @@ pub struct Login {
     pub password: Password,
 }
 
-pub async fn store(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, session: Session, form: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let limit = Limit::per_minute(5);
     let key = format!("login:{}|{}", form.email.to_lowercase(), form.request().ip());
 
@@ -40,6 +40,12 @@ pub async fn store(auth: Auth<User>, form: ValidRequest<Login>) -> laravel::Resu
     }
 
     auth.login(&user).await?;
+
+    if let Err(error) = crate::actions::sessions::enforce_limit(user.id, &session.id()).await {
+        let _ = session.invalidate();
+        return Err(error);
+    }
+
     rate_limit::clear(&key).await?;
 
     Ok(Redirect::intended(welcome::show, ()))

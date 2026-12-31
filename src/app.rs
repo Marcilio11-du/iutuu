@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, detect_revoked_session, example_middleware};
 use crate::models::User;
 use crate::routes;
 
@@ -9,6 +9,19 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        .booted(async |app| -> laravel::Result<()> {
+            let config = app.config();
+
+            if config.session.driver != laravel::config::session::Driver::Database
+                && config.app.env != laravel::config::app::Environment::Testing
+            {
+                tracing::warn!(
+                    "SESSION_DRIVER não é `database`: o limite de duas sessões activas por conta não é aplicado."
+                );
+            }
+
+            Ok(())
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
@@ -23,7 +36,8 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
+                web.append(detect_revoked_session)
+                    .append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
             });
         })
