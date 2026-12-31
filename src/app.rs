@@ -9,6 +9,19 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
+        .booted(async |app| -> laravel::Result<()> {
+            let config = app.config();
+
+            if config.session.driver != laravel::config::session::Driver::Database
+                && config.app.env != laravel::config::app::Environment::Testing
+            {
+                tracing::warn!(
+                    "SESSION_DRIVER não é `database`: o limite de duas sessões activas por conta não é aplicado."
+                );
+            }
+
+            Ok(())
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
