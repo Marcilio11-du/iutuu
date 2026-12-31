@@ -9,8 +9,13 @@ use crate::http::handlers::welcome;
 use crate::models::User;
 
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
-    inertia::render("auth/Login", props! { registrationOpen => false })
+pub async fn create() -> laravel::Result<Page> {
+    let registration_open = crate::actions::settings::registration_open().await?;
+
+    Ok(inertia::render(
+        "auth/Login",
+        props! { registrationOpen => registration_open },
+    ))
 }
 
 #[laravel::input]
