@@ -2,9 +2,9 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use laravel::validation::{Valid, ValidatesRequest};
+use laravel::validation::{Valid, ValidatesRequest, invalid};
 
-use crate::actions::accounts::{AccountOrigin, NewAccount};
+use crate::actions::accounts::{AccountOrigin, CreateAccountError, NewAccount};
 use crate::actions::settings;
 use crate::models::User;
 
@@ -38,7 +38,7 @@ impl ValidatesRequest for Registration {
 }
 
 pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Registration>) -> laravel::Result<Redirect> {
-    let user = crate::actions::accounts::create_account(
+    let user = match crate::actions::accounts::create_account(
         AccountOrigin::Registration,
         NewAccount {
             name: form.name,
@@ -46,7 +46,19 @@ pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Regist
             password: form.password,
         },
     )
-    .await?;
+    .await
+    {
+        Ok(user) => user,
+        Err(error)
+            if matches!(
+                error.downcast_ref::<CreateAccountError>(),
+                Some(CreateAccountError::EmailTaken)
+            ) =>
+        {
+            invalid!(email => "Este email já está registado.");
+        }
+        Err(error) => return Err(error),
+    };
 
     auth.login(&user).await?;
 
