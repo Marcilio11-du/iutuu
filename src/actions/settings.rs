@@ -2,21 +2,22 @@ use laravel::db::{self, col, values};
 
 const REGISTRATION_OPEN: &str = "registration_open";
 
-pub async fn registration_open() -> laravel::Result<bool> {
-    let value: Option<String> = db::table("settings")
-        .filter(col("key").eq(REGISTRATION_OPEN))
-        .value("value")
-        .await?;
+async fn get_bool(key: &str) -> laravel::Result<Option<bool>> {
+    let value: Option<String> = db::table("settings").filter(col("key").eq(key)).value("value").await?;
 
-    Ok(value.as_deref() == Some("true"))
+    Ok(value.as_deref().and_then(|raw| match raw {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }))
 }
 
-pub async fn set_registration_open(open: bool) -> laravel::Result<()> {
+async fn set_bool(key: &str, value: bool) -> laravel::Result<()> {
     db::table("settings")
         .upsert(
             values! {
-                key: REGISTRATION_OPEN,
-                value: if open { "true" } else { "false" },
+                key: key,
+                value: if value { "true" } else { "false" },
             },
             ["key"],
             ["value"],
@@ -24,4 +25,12 @@ pub async fn set_registration_open(open: bool) -> laravel::Result<()> {
         .await?;
 
     Ok(())
+}
+
+pub async fn registration_open() -> laravel::Result<bool> {
+    Ok(get_bool(REGISTRATION_OPEN).await?.unwrap_or(false))
+}
+
+pub async fn set_registration_open(open: bool) -> laravel::Result<()> {
+    set_bool(REGISTRATION_OPEN, open).await
 }
