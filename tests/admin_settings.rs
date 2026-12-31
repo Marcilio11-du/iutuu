@@ -78,5 +78,14 @@ async fn changing_the_key_requires_confirmation(app: Application) -> laravel::Re
         .assert_redirect_back_with_errors(&["confirmation"]);
     assert!(!settings::registration_open().await?);
 
+    settings::set_registration_open(true).await?;
+    app.put("/settings")
+        .acting_as(&admin)
+        .from("/settings")
+        .form([("registration_open", "0")])
+        .await
+        .assert_redirect_back_with_errors(&["confirmation"]);
+    assert!(settings::registration_open().await?);
+
     Ok(())
 }
