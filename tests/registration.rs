@@ -87,3 +87,31 @@ async fn registration_validates_the_password(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+#[laravel::test]
+async fn registration_is_rate_limited_per_client(app: Application) -> laravel::Result<()> {
+    settings::set_registration_open(true).await?;
+
+    for index in 0..5 {
+        let email = format!("ana{index}@example.com");
+        app.post("/register")
+            .from("/register")
+            .form([
+                ("name", "Ana"),
+                ("email", email.as_str()),
+                ("password", "short"),
+                ("password_confirmation", "short"),
+            ])
+            .await
+            .assert_redirect_back_with_errors(&["password"]);
+    }
+
+    app.post("/register")
+        .form(form("blocked@example.com"))
+        .await
+        .assert_status(429);
+
+    app.assert_database_empty("users").await;
+
+    Ok(())
+}
