@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::errors::Status;
 use laravel::hash::Password;
 use laravel::model::create;
@@ -22,6 +23,9 @@ pub enum CreateAccountError {
     #[error("O registo está fechado")]
     #[status(404)]
     RegistrationClosed,
+    #[error("Este email já está registado")]
+    #[status(422)]
+    EmailTaken,
 }
 
 pub async fn create_account(origin: AccountOrigin, account: NewAccount) -> laravel::Result<User> {
@@ -30,12 +34,19 @@ pub async fn create_account(origin: AccountOrigin, account: NewAccount) -> larav
     }
 
     let email = account.email.trim().to_lowercase();
-    let user = create!(User {
+    let user = match create!(User {
         name: account.name.trim(),
         email: &email,
         password: &account.password,
     })
-    .await?;
+    .await
+    {
+        Ok(user) => user,
+        Err(error) if db::is_unique_violation(&error) => {
+            return Err(CreateAccountError::EmailTaken.into());
+        }
+        Err(error) => return Err(error),
+    };
 
     Ok(user)
 }
