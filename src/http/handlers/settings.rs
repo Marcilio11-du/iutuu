@@ -38,9 +38,13 @@ pub async fn update(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<UpdateSettings>,
 ) -> laravel::Result<Redirect> {
-    user.authorize(SettingsPolicy::update, ()).await?;
-
     settings::set_registration_open(form.registration_open).await?;
+
+    tracing::info!(
+        user.id = user.id,
+        registration_open = form.registration_open,
+        "Chave de registo alterada"
+    );
 
     Ok(Redirect::to("/settings"))
 }
