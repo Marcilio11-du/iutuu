@@ -3,7 +3,7 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::validation::{Sometimes, Valid};
+use laravel::validation::{Sometimes, Valid, invalid};
 
 use crate::models::User;
 
@@ -26,7 +26,7 @@ pub struct UpdateProfile {
     pub email: Sometimes<String>,
     #[validate(required_with(password), current_password)]
     pub current_password: Option<Password>,
-    #[validate(required_with(current_password), password, confirmed)]
+    #[validate(password, confirmed)]
     pub password: Option<Password>,
 }
 
@@ -50,6 +50,10 @@ pub async fn update(
         .present()
         .map(|value| value.trim().to_owned())
         .unwrap_or_else(|| user.email.clone());
+
+    if email != user.email && form.current_password.is_none() {
+        invalid!(current_password => "The password is incorrect.");
+    }
 
     update!(user {
         name: name,
