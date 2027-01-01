@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use app::actions::sessions;
+use app::actions::accounts::deactivate_account;
+use app::actions::sessions::{SessionError, enforce_limit};
 use app::models::User;
 use laravel::db::{self, col, values};
 use laravel::testing::TestResponse;
@@ -116,12 +117,28 @@ async fn expired_sessions_do_not_count_towards_the_limit(app: Application) -> la
 }
 
 #[laravel::test(app = app_with_database_sessions)]
+async fn deactivated_accounts_cannot_start_a_session(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().student().create().await?;
+    deactivate_account(user.id).await?;
+
+    let error = enforce_limit(user.id, "new-session-id").await.unwrap_err();
+
+    assert!(matches!(
+        error.downcast_ref::<SessionError>(),
+        Some(SessionError::AccountInactive)
+    ));
+    assert_eq!(active_sessions(user.id).await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_database_sessions)]
 async fn logging_in_again_from_the_same_session_does_not_revoke_it(_app: Application) -> laravel::Result<()> {
     let user = User::factory().student().create().await?;
 
-    sessions::enforce_limit(user.id, "other-browser-session").await?;
-    sessions::enforce_limit(user.id, "same-browser-session").await?;
-    sessions::enforce_limit(user.id, "same-browser-session").await?;
+    enforce_limit(user.id, "other-browser-session").await?;
+    enforce_limit(user.id, "same-browser-session").await?;
+    enforce_limit(user.id, "same-browser-session").await?;
 
     assert_eq!(active_sessions(user.id).await?, 2);
 

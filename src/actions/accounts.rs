@@ -1,7 +1,8 @@
-use laravel::db;
+use laravel::db::{self, col, values};
 use laravel::errors::Status;
 use laravel::hash::Password;
 use laravel::model::create;
+use laravel::now;
 
 use crate::actions::settings;
 use crate::models::User;
@@ -49,4 +50,30 @@ pub async fn create_account(origin: AccountOrigin, account: NewAccount) -> larav
     };
 
     Ok(user)
+}
+
+pub async fn deactivate_account(user_id: u64) -> laravel::Result<()> {
+    let user_id = user_id as i64;
+    let timestamp = now().timestamp();
+
+    db::transaction(async |_| {
+        db::table("users")
+            .filter(col("id").eq(user_id))
+            .update(values! {
+                active: false,
+                updated_at: timestamp,
+            })
+            .await?;
+
+        db::table("sessions")
+            .filter(col("user_id").eq(user_id) & col("revoked_at").is_null())
+            .update(values! {
+                revoked_at: timestamp,
+                payload: "{}",
+            })
+            .await?;
+
+        Ok(())
+    })
+    .await
 }

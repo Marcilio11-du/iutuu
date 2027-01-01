@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
+use crate::actions::sessions::{SessionError, enforce_limit};
 use crate::http::handlers::welcome;
 use crate::models::User;
 
@@ -46,8 +47,14 @@ pub async fn store(auth: Auth<User>, session: Session, form: ValidRequest<Login>
 
     auth.login(&user).await?;
 
-    if let Err(error) = crate::actions::sessions::enforce_limit(user.id, &session.id()).await {
+    if let Err(error) = enforce_limit(user.id, &session.id()).await {
         let _ = session.invalidate();
+        if matches!(
+            error.downcast_ref::<SessionError>(),
+            Some(SessionError::AccountInactive)
+        ) {
+            invalid!(email => "Esta conta está desactivada. Fala com o administrador.");
+        }
         return Err(error);
     }
 
