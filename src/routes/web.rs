@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{passwords, registration, sessions, settings, students, welcome};
+use crate::http::handlers::{passwords, profile, registration, sessions, settings, students, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -24,6 +24,8 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
+        route.get("/profile", profile::show);
+        route.put("/profile", profile::update);
         route.get("/settings", settings::show);
         route.put("/settings", settings::update);
         route.get("/students", students::index);
