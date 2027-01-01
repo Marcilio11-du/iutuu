@@ -35,7 +35,11 @@ async fn users_can_update_name_and_email(app: Application) -> laravel::Result<()
 
     app.put("/profile")
         .acting_as(&user)
-        .form([("name", "Nome Novo"), ("email", "Novo@Example.com")])
+        .form([
+            ("name", "Nome Novo"),
+            ("email", "Novo@Example.com"),
+            ("current_password", "password"),
+        ])
         .await
         .assert_redirect_to("/profile");
 
@@ -53,6 +57,41 @@ async fn users_can_update_name_and_email(app: Application) -> laravel::Result<()
     let user = User::find_or_fail(user.id).await?;
     assert_eq!(user.name, "Outro");
     assert_eq!(user.email, "novo@example.com");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changing_the_email_requires_the_current_password(app: Application) -> laravel::Result<()> {
+    let user = User::factory().student().create().await?;
+
+    app.put("/profile")
+        .acting_as(&user)
+        .from("/profile")
+        .form([("email", "novo@example.com")])
+        .await
+        .assert_redirect_back_with_errors(&["current_password"]);
+
+    app.put("/profile")
+        .acting_as(&user)
+        .from("/profile")
+        .form([("email", "novo@example.com"), ("current_password", "wrong-password")])
+        .await
+        .assert_redirect_back_with_errors(&["current_password"])
+        .assert_invalid_messages(&[("current_password", "The password is incorrect.")]);
+
+    let unchanged = User::find_or_fail(user.id).await?;
+    assert_eq!(unchanged.email, user.email);
+
+    app.put("/profile")
+        .acting_as(&user)
+        .from("/profile")
+        .form([("email", "novo@example.com"), ("current_password", "password")])
+        .await
+        .assert_redirect_to("/profile");
+
+    let updated = User::find_or_fail(user.id).await?;
+    assert_eq!(updated.email, "novo@example.com");
 
     Ok(())
 }
