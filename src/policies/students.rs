@@ -21,4 +21,8 @@ impl StudentPolicy {
     pub fn delete(user: &User, student: &User) -> bool {
         user.role == Role::Admin && student.role == Role::Student
     }
+
+    pub fn reactivate(user: &User, student: &User) -> bool {
+        user.role == Role::Admin && student.role == Role::Student
+    }
 }

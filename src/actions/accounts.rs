@@ -52,6 +52,18 @@ pub async fn create_account(origin: AccountOrigin, account: NewAccount) -> larav
     Ok(user)
 }
 
+pub async fn reactivate_account(user_id: u64) -> laravel::Result<()> {
+    db::table("users")
+        .filter(col("id").eq(user_id as i64))
+        .update(values! {
+            active: true,
+            updated_at: now().timestamp(),
+        })
+        .await?;
+
+    Ok(())
+}
+
 pub async fn deactivate_account(user_id: u64) -> laravel::Result<()> {
     let user_id = user_id as i64;
     let timestamp = now().timestamp();

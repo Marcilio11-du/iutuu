@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{registration, sessions, settings, students, welcome};
+use crate::http::handlers::{registration, sessions, settings, student_reactivations, students, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
         route.get("/students/{user}/edit", students::edit);
         route.put("/students/{user}", students::update);
         route.delete("/students/{user}", students::destroy);
+        route.post("/students/{user}/reactivations", student_reactivations::store);
     });
 
     route.fallback(async || laravel::abort(404));
