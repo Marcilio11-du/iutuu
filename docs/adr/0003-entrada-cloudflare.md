@@ -18,6 +18,17 @@ Estado: Aceite, a validar · Data: 2026-12-10
 - A latência a partir de Angola.
 - As condições de uso da Cloudflare actuais para o tráfego desta aplicação.
 
+## Validação
+
+- **IP real e `https`:** validado localmente com pedidos simulados atrás de um proxy
+  (`X-Forwarded-For` e `X-Forwarded-Proto`) com `trust_proxies(["*"])` em `src/app.rs`; os testes
+  em `tests/proxy.rs` confirmam o IP guardado na sessão e os URLs gerados em `https`. `*` é
+  aceitável porque o `cloudflared` é o único proxy na rede privada do compose e a porta da
+  aplicação não é publicada.
+- **Failover com o mesmo túnel:** por validar em ensaio com os dois servidores, desligando uma
+  instância.
+- **Latência a partir de Angola:** por medir em ensaio real.
+
 ## Consequências
 
 - Não são precisas portas abertas nem DDNS.
