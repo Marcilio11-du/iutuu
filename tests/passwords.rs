@@ -130,6 +130,30 @@ async fn unknown_emails_get_the_same_response_without_an_email(app: Application)
 }
 
 #[laravel::test]
+async fn forgot_password_is_rate_limited_per_ip(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+
+    for index in 0..5 {
+        let email = format!("missing{index}@example.com");
+        app.post("/forgot-password")
+            .from("/forgot-password")
+            .form([("email", email.as_str())])
+            .await
+            .assert_redirect_to("/forgot-password");
+    }
+
+    app.post("/forgot-password")
+        .from("/forgot-password")
+        .form([("email", "sixth@example.com")])
+        .await
+        .assert_status(429);
+
+    mail.assert_not_sent::<ResetPasswordEmail>();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn resetting_the_password_revokes_existing_sessions(app: Application) -> laravel::Result<()> {
     let user = User::factory().student().create().await?;
 
