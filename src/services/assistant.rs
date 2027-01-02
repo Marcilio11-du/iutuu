@@ -113,7 +113,6 @@ impl Assistant for GeminiAssistant {
             }],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "temperature": 0.2,
             },
         });
 
