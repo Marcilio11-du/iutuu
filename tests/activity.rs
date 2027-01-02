@@ -133,7 +133,7 @@ async fn saving_progress_records_studied_minutes_today(app: Application) -> lara
         .await?
         .expect("activity was recorded");
     assert_eq!(activity.date, date(2026, 1, 10));
-    assert_eq!(activity.seconds, 900);
+    assert_eq!(activity.seconds, 60);
 
     app.get("/activity")
         .acting_as(&student)
@@ -141,7 +141,69 @@ async fn saving_progress_records_studied_minutes_today(app: Application) -> lara
         .assert_ok()
         .assert_json_path("streak.current", 1)
         .assert_json_path("streak.todayDone", true)
-        .assert_json_path("activity.364.minutes", 15);
+        .assert_json_path("activity.364.minutes", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn activity_day_uses_luanda_local_date(app: Application) -> laravel::Result<()> {
+    let student = User::factory().student().create().await?;
+    let utc_before_midnight = civil::date(2026, 1, 9)
+        .at(23, 30, 0, 0)
+        .in_tz("UTC")
+        .expect("valid timezone");
+    app.travel_to(utc_before_midnight);
+
+    activity::record(&student, 60).await?;
+
+    let activity = Activity::first_where(Activity::user_id.eq(student.id))
+        .await?
+        .expect("activity was recorded");
+    assert_eq!(activity.date, date(2026, 1, 10));
+    let summary = activity::summary(student.id).await?;
+    assert!(summary.streak.today_done);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn progress_caps_seeks_and_overflowing_positions(app: Application) -> laravel::Result<()> {
+    let student = User::factory().student().create().await?;
+    let course = Course::factory().published().create().await?;
+    let module = create!(Module {
+        course: &course,
+        title: "Módulo"
+    })
+    .await?;
+    let lesson = create!(Lesson {
+        module: &module,
+        title: "Aula curta",
+        duration_seconds: 100,
+        published: true,
+    })
+    .await?;
+    app.travel_to(at(2026, 1, 10));
+
+    for (position, expected_position) in [
+        (100_i64, 100_i64),
+        (1_000_000_000_i64, 100),
+        (i64::MAX, 100),
+        (0, 0),
+        (i64::MAX, 100),
+    ] {
+        app.put(format!("/lessons/{}/progress", lesson.id))
+            .acting_as(&student)
+            .json(json!({ "position_seconds": position }))
+            .await
+            .assert_ok()
+            .assert_json_path("positionSeconds", expected_position);
+    }
+
+    let activity = Activity::first_where(Activity::user_id.eq(student.id))
+        .await?
+        .expect("activity was recorded");
+    assert_eq!(activity.seconds, 60);
 
     Ok(())
 }
