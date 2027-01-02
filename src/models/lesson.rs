@@ -1,4 +1,4 @@
-use laravel::auth::policy;
+use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
@@ -31,6 +31,14 @@ pub struct LessonPolicy;
 impl LessonPolicy {
     pub fn view_any(user: &User) -> bool {
         user.role == Role::Admin
+    }
+
+    pub fn view(user: &User, lesson: &Lesson) -> Access {
+        if user.role == Role::Admin || lesson.published {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
     }
 
     pub fn create(user: &User) -> bool {
