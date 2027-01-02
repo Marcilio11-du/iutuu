@@ -7,14 +7,14 @@ use laravel::http::client;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-const DEFAULT_MODEL: &str = "gemini-2.5-flash-lite";
+const DEFAULT_MODEL: &str = "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT: &str = "https://generativelanguage.googleapis.com/v1beta/models";
 
 #[derive(Clone, Debug, Section)]
 pub struct GeminiConfig {
     #[env("GEMINI_API_KEY")]
     pub api_key: Option<String>,
-    #[env("GEMINI_MODEL", default = "gemini-2.5-flash-lite")]
+    #[env("GEMINI_MODEL", default = "gemini-3.5-flash-lite")]
     pub model: String,
 }
 
