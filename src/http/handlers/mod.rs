@@ -8,6 +8,7 @@ pub mod notes;
 pub mod passwords;
 pub mod profile;
 pub mod projects;
+pub mod ratings;
 pub mod registration;
 pub mod sessions;
 pub mod settings;
