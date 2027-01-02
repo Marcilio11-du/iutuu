@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
 
+import AiKeySection from './AiKeySection';
+
 interface Props {
     user: {
         name: string;
@@ -16,6 +18,8 @@ export default function Show({ user, status }: Props) {
             <p>{user.name}</p>
             <p>{user.email}</p>
             {status && <p>{status}</p>}
+
+            <AiKeySection />
         </>
     );
 }

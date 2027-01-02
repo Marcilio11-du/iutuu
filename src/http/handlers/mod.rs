@@ -1,4 +1,6 @@
 pub mod activity;
+pub mod ai_key;
+pub mod challenges;
 pub mod courses;
 pub mod history;
 pub mod lesson_progress;

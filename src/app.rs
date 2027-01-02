@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, detect_revoked_session, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, detect_revoked_session, example_middleware, permissions_policy};
 use crate::models::User;
 use crate::routes;
 
@@ -32,7 +32,6 @@ pub fn configure() -> ApplicationBuilder {
                 let config = app.config().section::<crate::config::services::R2>();
                 crate::services::r2::R2Multipart::from_config(config)
             });
-            app.singleton_as(|_app| async move { crate::services::assistant::from_config() });
         })
         .with_routing(|routing, _| {
             routing
@@ -46,7 +45,8 @@ pub fn configure() -> ApplicationBuilder {
             middleware.trust_proxies(["*"]).web(|web| {
                 web.append(detect_revoked_session)
                     .append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                    .append(example_middleware)
+                    .append(permissions_policy);
             });
         })
 }

@@ -13,3 +13,9 @@ pub use worker_auth::require_worker_token;
 pub async fn example_middleware(request: Request, next: Next) -> Response {
     next.run(request).await
 }
+
+#[middleware]
+pub async fn permissions_policy(request: Request, next: Next) -> Response {
+    let response = next.run(request).await;
+    response.with_header("permissions-policy", "clipboard-read=(self)")
+}

@@ -1,6 +1,14 @@
 use laravel::config::Section;
 
 #[derive(Debug, Clone, Section)]
+pub struct AiKeys {
+    #[env("AI_KEY_MASTER_KEY")]
+    pub master_key: Option<String>,
+    #[env("AI_KEY_ID", default = "v1")]
+    pub key_id: String,
+}
+
+#[derive(Debug, Clone, Section)]
 pub struct Sentry {
     #[env("SENTRY_DSN")]
     pub dsn: Option<String>,
