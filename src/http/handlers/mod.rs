@@ -1,5 +1,6 @@
 pub mod activity;
 pub mod courses;
+pub mod history;
 pub mod lesson_progress;
 pub mod lessons;
 pub mod modules;
