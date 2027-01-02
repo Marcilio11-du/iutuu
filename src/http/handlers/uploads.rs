@@ -91,7 +91,7 @@ pub async fn store(
     {
         invalid!(filename => "O nome do ficheiro não é válido.");
     }
-    let object_key = format!("videos/lessons/{}/{}", lesson.id, filename);
+    let object_key = format!("videos/lessons/{}/{}/{}", lesson.id, laravel::str::uuid(), filename);
     let multipart_upload_id = r2.start(&object_key).await?;
 
     let upload = create!(Upload {
