@@ -3,7 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    courses, lesson_progress, lessons, modules, passwords, profile, registration, sessions, settings,
+    activity, courses, lesson_progress, lessons, modules, notes, passwords, profile, registration, sessions, settings,
     student_reactivations, students, uploads, welcome,
 };
 
@@ -27,6 +27,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", sessions::destroy);
+        route.get("/activity", activity::show);
         route.get("/profile", profile::show);
         route.put("/profile", profile::update);
         route.get("/settings", settings::show);
@@ -62,6 +63,12 @@ pub fn routes(route: &mut Router) {
         route.get("/lessons/{lesson}/progress", lesson_progress::show);
         route.put("/lessons/{lesson}/progress", lesson_progress::update);
         route.patch("/lessons/{lesson}/progress", lesson_progress::update);
+        route.get("/notes", notes::index);
+        route.get("/lessons/{lesson}/notes", notes::lesson_index);
+        route.post("/lessons/{lesson}/notes", notes::store);
+        route.put("/notes/{note}", notes::update);
+        route.patch("/notes/{note}", notes::update);
+        route.delete("/notes/{note}", notes::destroy);
         route.post("/lessons/{lesson}/uploads", uploads::store);
         route.get("/uploads/{upload}", uploads::show);
         route.patch("/uploads/{upload}", uploads::update);

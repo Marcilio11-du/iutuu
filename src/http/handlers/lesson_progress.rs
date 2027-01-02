@@ -5,7 +5,10 @@ use laravel::prelude::*;
 use laravel::validation::Valid;
 use serde::Serialize;
 
+use crate::actions::activity;
 use crate::models::{Course, CoursePolicy, Lesson, LessonPolicy, LessonProgress, Module, Role, User};
+
+const MAX_STUDIED_SECONDS_PER_REQUEST: i64 = 30;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -102,9 +105,16 @@ pub async fn update(
             LessonProgress::first_where(LessonProgress::user_id.eq(user.id) & LessonProgress::lesson_id.eq(lesson.id))
                 .await?;
 
-        let position = form
-            .position_seconds
-            .unwrap_or_else(|| existing.as_ref().map_or(0, |progress| progress.position_seconds));
+        let previous_position = existing.as_ref().map_or(0, |progress| progress.position_seconds);
+        let requested = form.position_seconds.unwrap_or(previous_position);
+        let position = if lesson.duration_seconds > 0 {
+            requested.clamp(0, lesson.duration_seconds)
+        } else {
+            requested
+        };
+        let studied_seconds = position
+            .saturating_sub(previous_position)
+            .clamp(0, MAX_STUDIED_SECONDS_PER_REQUEST);
         let was_completed = existing.as_ref().is_some_and(|progress| progress.completed);
         let reached_threshold =
             lesson.duration_seconds > 0 && position.saturating_mul(100) >= lesson.duration_seconds.saturating_mul(90);
@@ -136,6 +146,8 @@ pub async fn update(
             })
             .await?
         };
+
+        activity::record(&user, studied_seconds).await?;
 
         Ok(progress)
     })

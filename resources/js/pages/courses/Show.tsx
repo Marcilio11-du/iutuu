@@ -6,12 +6,20 @@ interface Props {
         title: string;
         description: string;
         published: boolean;
+        progressPercent: number;
         modules: {
             id: number;
             title: string;
-            lessons: { id: number; title: string; description: string; durationSeconds: number }[];
+            lessons: {
+                id: number;
+                title: string;
+                description: string;
+                durationSeconds: number;
+                status: 'not_started' | 'in_progress' | 'done';
+            }[];
         }[];
     };
+    nextLessonId: number | null;
 }
 
 export default function Show({ course }: Props) {
