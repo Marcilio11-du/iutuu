@@ -7,6 +7,14 @@ pub struct Sentry {
 }
 
 #[derive(Debug, Clone, Section)]
+pub struct Worker {
+    #[env("WORKER_TOKEN")]
+    pub token: Option<String>,
+    #[env("WORKER_LOCK_TIMEOUT_SECONDS", default = 900)]
+    pub lock_timeout_seconds: u64,
+}
+
+#[derive(Debug, Clone, Section)]
 pub struct R2 {
     #[env("R2_ACCOUNT_ID")]
     pub account_id: Option<String>,

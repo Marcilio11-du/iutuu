@@ -1,4 +1,5 @@
 pub mod courses;
+pub mod lesson_progress;
 pub mod lessons;
 pub mod modules;
 pub mod passwords;
@@ -10,3 +11,4 @@ pub mod student_reactivations;
 pub mod students;
 pub mod uploads;
 pub mod welcome;
+pub mod worker_jobs;

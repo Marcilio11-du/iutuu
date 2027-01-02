@@ -21,6 +21,13 @@ pub struct ProcessingJob {
     pub upload_id: u64,
     #[default]
     pub status: ProcessingStatus,
+    #[default]
+    pub attempts: i32,
+    #[default]
+    pub progress: i32,
+    pub locked_at: Option<Timestamp>,
+    pub lock_token: Option<String>,
+    pub error: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     #[belongs_to]
