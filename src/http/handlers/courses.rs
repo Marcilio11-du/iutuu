@@ -8,6 +8,7 @@ use laravel::prelude::*;
 use laravel::validation::Valid;
 use serde::Serialize;
 
+use crate::actions::activity;
 use crate::models::{Course, CoursePolicy, Lesson, LessonProgress, Module, Role, User};
 
 #[laravel::query]
@@ -240,6 +241,7 @@ pub async fn index(
     let items = cards.into_iter().skip(offset).take(per_page as usize).collect();
     let courses = Paginator::new(items, total, per_page, page).with_query_string();
     let continue_watching = continue_watching(user.id).await?;
+    let summary = activity::summary(user.id).await?;
 
     Ok(inertia::render(
         "courses/Index",
@@ -250,6 +252,8 @@ pub async fn index(
                 "state": state,
             }),
             continueWatching => continue_watching,
+            streak => summary.streak,
+            activity => summary.activity,
         },
     ))
 }
