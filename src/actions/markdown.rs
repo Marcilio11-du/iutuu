@@ -1,4 +1,4 @@
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv6Addr};
 
 use laravel::validation::invalid;
 
@@ -36,14 +36,13 @@ fn is_public_ip(ip: IpAddr) -> bool {
         }
         IpAddr::V6(ipv6) => {
             let segments = ipv6.segments();
-            !(ipv6.is_loopback()
-                || ipv6.is_unspecified()
-                || ipv6.is_multicast()
-                || (segments[0] & 0xfe00) == 0xfc00
-                || (segments[0] & 0xffc0) == 0xfe80
-                || ipv6
-                    .to_ipv4_mapped()
-                    .is_some_and(|mapped| !is_public_ip(IpAddr::V4(mapped))))
+            if (segments[0] & 0xe000) != 0x2000 {
+                return false;
+            }
+            if segments[0] == 0x2001 && (segments[1] < 0x0200 || segments[1] == 0x0db8) {
+                return false;
+            }
+            !(segments[0] == 0x2002 || (segments[0] == 0x3fff && segments[1] < 0x1000))
         }
     }
 }
@@ -86,6 +85,12 @@ fn looks_like_ipv4_number(host: &str) -> bool {
     })
 }
 
+fn valid_port(port: &str) -> bool {
+    !port.is_empty()
+        && port.chars().all(|character| character.is_ascii_digit())
+        && matches!(port.parse::<u16>(), Ok(1..=u16::MAX))
+}
+
 /// Validate that a URL uses HTTP(S) and points at a public host, returning the
 /// cleaned URL and the favicon URL derived from it.
 pub fn public_link_url(raw: &str) -> Option<(String, String)> {
@@ -102,12 +107,26 @@ pub fn public_link_url(raw: &str) -> Option<(String, String)> {
         return None;
     }
 
-    let host = if let Some(without_scheme) = authority.strip_prefix('[') {
-        let (host, _) = without_scheme.split_once(']')?;
-        host
+    let (host, port) = if let Some(without_open) = authority.strip_prefix('[') {
+        let (host, after_close) = without_open.split_once(']')?;
+        if host.parse::<Ipv6Addr>().is_err() {
+            return None;
+        }
+        let port = if after_close.is_empty() {
+            None
+        } else {
+            Some(after_close.strip_prefix(':')?)
+        };
+        (host, port)
     } else {
-        authority.split(':').next().unwrap_or("")
+        match authority.split_once(':') {
+            Some((host, port)) => (host, Some(port)),
+            None => (authority, None),
+        }
     };
+    if port.is_some_and(|port| !valid_port(port)) {
+        return None;
+    }
     if !host_is_public(host) {
         return None;
     }
