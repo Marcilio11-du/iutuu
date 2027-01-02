@@ -1,10 +1,16 @@
 use std::collections::{HashMap, HashSet};
 
 use laravel::model::{create, update};
-use laravel::time::{Dates, ToSpan, civil::Date, today};
+use laravel::time::{Dates, ToSpan, civil::Date};
 use serde::Serialize;
 
 use crate::models::{Activity, User};
+
+const TIMEZONE: &str = "Africa/Luanda";
+
+fn current_date() -> laravel::Result<Date> {
+    Ok(laravel::now().in_tz(TIMEZONE)?.date())
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,7 +34,7 @@ pub struct ActivitySummary {
 }
 
 pub async fn record(user: &User, seconds: i64) -> laravel::Result<()> {
-    record_on(user, today(), seconds).await
+    record_on(user, current_date()?, seconds).await
 }
 
 pub async fn record_on(user: &User, date: Date, seconds: i64) -> laravel::Result<()> {
@@ -63,7 +69,7 @@ pub async fn summary(user_id: u64) -> laravel::Result<ActivitySummary> {
         .collect();
     let active_dates: HashSet<Date> = by_date.keys().copied().collect();
 
-    let current_day = today();
+    let current_day = current_date()?;
     let today_done = active_dates.contains(&current_day);
 
     let mut current = 0;
