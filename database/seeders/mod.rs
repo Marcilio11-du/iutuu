@@ -1,3 +1,4 @@
+use laravel::config::app::Environment;
 use laravel::db::seeder;
 use laravel::model::{FoundOrCreated, create};
 
@@ -7,10 +8,14 @@ const ADMIN_EMAIL: &str = "admin@iutuu.test";
 const STUDENT_EMAIL: &str = "aluno@iutuu.test";
 const COURSE_TITLE: &str = "Curso de exemplo";
 
+fn seed_allowed(environment: &Environment) -> bool {
+    matches!(environment, Environment::Local | Environment::Testing)
+}
+
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
-    if laravel::config().app.env.is_production() {
-        return Err(laravel::Error::msg("os dados de exemplo não correm em produção"));
+    if !seed_allowed(&laravel::config().app.env) {
+        return Err(laravel::Error::msg("os dados de exemplo só correm em local ou testing"));
     }
 
     User::first_or_create(
@@ -74,4 +79,19 @@ pub async fn database() -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::seed_allowed;
+    use laravel::config::app::Environment;
+
+    #[test]
+    fn seeder_is_only_allowed_in_local_and_testing() {
+        assert!(seed_allowed(&Environment::Local));
+        assert!(seed_allowed(&Environment::Testing));
+        assert!(!seed_allowed(&Environment::Staging));
+        assert!(!seed_allowed(&Environment::Production));
+        assert!(!seed_allowed(&Environment::Other("preview".to_owned())));
+    }
 }

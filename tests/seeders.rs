@@ -1,11 +1,19 @@
 use app::models::{Course, Lesson, Module, Role, User};
 use laravel::testing::prelude::*;
 
-fn app_in_production() -> Application {
+fn app_in_environment(environment: &str) -> Application {
     laravel::Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_env("APP_ENV", "production")
+        .with_env("APP_ENV", environment)
         .create()
+}
+
+fn app_in_staging() -> Application {
+    app_in_environment("staging")
+}
+
+fn app_in_production() -> Application {
+    app_in_environment("production")
 }
 
 #[laravel::test]
@@ -50,12 +58,22 @@ async fn development_seeder_populates_the_local_database(app: Application) -> la
     Ok(())
 }
 
+#[laravel::test(app = app_in_staging)]
+async fn development_seeder_never_runs_in_staging(_app: Application) -> laravel::Result<()> {
+    let error = app::seeders::database()
+        .await
+        .expect_err("the seeder must refuse to run in staging");
+    assert!(error.to_string().contains("local ou testing"));
+
+    Ok(())
+}
+
 #[laravel::test(app = app_in_production)]
 async fn development_seeder_never_runs_in_production(_app: Application) -> laravel::Result<()> {
     let error = app::seeders::database()
         .await
         .expect_err("the seeder must refuse to run in production");
-    assert!(error.to_string().contains("produção"));
+    assert!(error.to_string().contains("local ou testing"));
 
     Ok(())
 }

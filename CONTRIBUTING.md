@@ -36,7 +36,7 @@ Para recriar a base de dados de desenvolvimento e semeá-la:
 laravel migrate:fresh --seed
 ```
 
-O seeder nunca corre com `APP_ENV=production`. As contas de exemplo são `admin@iutuu.test` (administrador) e `aluno@iutuu.test` (aluno), ambas com a palavra-passe `password`.
+O seeder só corre com `APP_ENV=local` ou `APP_ENV=testing`; em qualquer outro ambiente é recusado sem criar dados. As contas de exemplo são `admin@iutuu.test` (administrador) e `aluno@iutuu.test` (aluno), ambas com a palavra-passe `password`.
 
 ## Branches
 
