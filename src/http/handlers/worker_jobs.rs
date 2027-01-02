@@ -10,13 +10,28 @@ use crate::config::services::Worker;
 use crate::models::{Lesson, ProcessingJob, ProcessingStatus, Upload};
 
 pub async fn claim() -> laravel::Result<Json<serde_json::Value>> {
-    let timeout = laravel::config().section::<Worker>().lock_timeout_seconds;
+    let config = laravel::config();
+    let worker = config.section::<Worker>();
+    let timeout = worker.lock_timeout_seconds;
+    let max_attempts = worker.max_attempts.max(1);
+    let max_attempts_error = format!("O trabalho excedeu o número máximo de tentativas ({max_attempts}).");
     let current = laravel::now().timestamp();
     let cutoff = current
         .checked_sub(Duration::from_secs(timeout))
         .unwrap_or(Timestamp::MIN);
 
     let claimed = db::transaction(async |_| {
+        db::table("processing_jobs")
+            .filter(col("status").eq("running") & col("locked_at").lt(cutoff) & col("attempts").gt(max_attempts - 1))
+            .update(values! {
+                status: "failed",
+                locked_at: None::<Timestamp>,
+                lock_token: None::<String>,
+                error: max_attempts_error.as_str(),
+                updated_at: current,
+            })
+            .await?;
+
         db::table("processing_jobs")
             .filter(col("status").eq("running") & col("locked_at").lt(cutoff))
             .update(values! {

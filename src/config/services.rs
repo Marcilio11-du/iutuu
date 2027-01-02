@@ -20,6 +20,8 @@ pub struct Worker {
     pub token: Option<String>,
     #[env("WORKER_LOCK_TIMEOUT_SECONDS", default = 900)]
     pub lock_timeout_seconds: u64,
+    #[env("WORKER_MAX_ATTEMPTS", default = 3)]
+    pub max_attempts: i32,
 }
 
 #[derive(Debug, Clone, Section)]
