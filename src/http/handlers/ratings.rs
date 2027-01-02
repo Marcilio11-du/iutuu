@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use laravel::auth::Authenticated;
+use laravel::db::{self, col};
 use laravel::http::NoContent;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -88,25 +89,41 @@ pub async fn rate(
 ) -> laravel::Result<Json<RatingSummary>> {
     user.authorize(CoursePolicy::view, &course).await?;
 
-    let comment = form.comment.as_deref().unwrap_or("").trim();
-    let existing = Rating::first_where(Rating::user_id.eq(user.id) & Rating::course_id.eq(course.id)).await?;
-    if let Some(mut rating) = existing {
-        update!(rating {
-            score: form.score,
-            comment: comment.to_owned(),
-        })
-        .await?;
-    } else {
-        create!(Rating {
-            user: &user,
-            course: &course,
-            score: form.score,
-            comment: comment.to_owned(),
-        })
-        .await?;
-    }
+    let comment = form.comment.as_deref().unwrap_or("").trim().to_owned();
+    let score = form.score;
+    let user_id = user.id;
+    let course_id = course.id;
 
-    Ok(Json(summary_for(user.id, course.id).await?))
+    db::transaction(async |_| {
+        db::table("users")
+            .filter(col("id").eq(user_id as i64))
+            .select(["id"])
+            .lock_for_update()
+            .first::<(i64,)>()
+            .await?;
+
+        let existing = Rating::first_where(Rating::user_id.eq(user_id) & Rating::course_id.eq(course_id)).await?;
+        if let Some(mut rating) = existing {
+            update!(rating {
+                score: score,
+                comment: comment.clone(),
+            })
+            .await?;
+        } else {
+            create!(Rating {
+                user: &user,
+                course: &course,
+                score: score,
+                comment: comment.clone(),
+            })
+            .await?;
+        }
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(Json(summary_for(user_id, course_id).await?))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, course: Course) -> laravel::Result<NoContent> {
