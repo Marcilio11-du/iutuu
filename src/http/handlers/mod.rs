@@ -1,3 +1,6 @@
+pub mod courses;
+pub mod lessons;
+pub mod modules;
 pub mod passwords;
 pub mod profile;
 pub mod registration;

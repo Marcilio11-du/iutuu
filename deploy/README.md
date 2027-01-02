@@ -37,4 +37,3 @@ Volta a pôr a tag anterior em `IUTUU_VERSION` e repete `docker compose up -d`. 
 ## Ainda em aberto
 
 - Base de dados de produção em contentor ou nativa (ADR próprio).
-- Proxies de confiança (`trust_proxies`) na aplicação, para o IP real do utilizador chegar através do túnel. Issue de back-end.

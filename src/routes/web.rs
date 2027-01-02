@@ -3,7 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    passwords, profile, registration, sessions, settings, student_reactivations, students, welcome,
+    courses, lessons, modules, passwords, profile, registration, sessions, settings, student_reactivations, students,
+    welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -37,6 +38,27 @@ pub fn routes(route: &mut Router) {
         route.put("/students/{user}", students::update);
         route.delete("/students/{user}", students::destroy);
         route.post("/students/{user}/reactivations", student_reactivations::store);
+        route.get("/courses", courses::index);
+        route.get("/courses/create", courses::create);
+        route.post("/courses", courses::store);
+        route.get("/courses/{course}", courses::show);
+        route.get("/courses/{course}/edit", courses::edit);
+        route.put("/courses/{course}", courses::update);
+        route.delete("/courses/{course}", courses::destroy);
+        route.get("/courses/{course}/modules", modules::index);
+        route.get("/courses/{course}/modules/create", modules::create);
+        route.post("/courses/{course}/modules", modules::store);
+        route.put("/courses/{course}/modules/reorder", modules::reorder);
+        route.get("/modules/{module}/edit", modules::edit);
+        route.put("/modules/{module}", modules::update);
+        route.delete("/modules/{module}", modules::destroy);
+        route.get("/modules/{module}/lessons", lessons::index);
+        route.get("/modules/{module}/lessons/create", lessons::create);
+        route.post("/modules/{module}/lessons", lessons::store);
+        route.put("/modules/{module}/lessons/reorder", lessons::reorder);
+        route.get("/lessons/{lesson}/edit", lessons::edit);
+        route.put("/lessons/{lesson}", lessons::update);
+        route.delete("/lessons/{lesson}", lessons::destroy);
     });
 
     route.fallback(async || laravel::abort(404));
