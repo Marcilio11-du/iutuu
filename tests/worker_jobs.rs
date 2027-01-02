@@ -8,6 +8,13 @@ fn app_with_worker() -> Application {
         .create()
 }
 
+fn app_with_two_worker_attempts() -> Application {
+    app::testing::configure()
+        .with_env("WORKER_TOKEN", "worker-secret")
+        .with_env("WORKER_MAX_ATTEMPTS", "2")
+        .create()
+}
+
 async fn create_job(filename: &str) -> laravel::Result<(ProcessingJob, Upload)> {
     let course = Course::factory().create().await?;
     let module = create!(Module {
@@ -182,6 +189,42 @@ async fn stuck_jobs_return_to_the_queue(app: Application) -> laravel::Result<()>
     let job = ProcessingJob::find_or_fail(job.id).await?;
     assert_eq!(job.status, ProcessingStatus::Completed);
     assert_eq!(job.attempts, 2);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_two_worker_attempts)]
+async fn expired_jobs_fail_at_max_attempts_and_do_not_block_others(app: Application) -> laravel::Result<()> {
+    let (stuck, _stuck_upload) = create_job("stuck.mp4").await?;
+    let (next, _next_upload) = create_job("next.mp4").await?;
+
+    for _ in 0..2 {
+        let claimed = app.post("/api/worker/jobs/claim").token("worker-secret").await;
+        claimed.assert_ok();
+        assert_eq!(claimed.json()["job"]["id"].as_u64(), Some(stuck.id));
+        app.travel(901.seconds());
+    }
+
+    let claimed = app.post("/api/worker/jobs/claim").token("worker-secret").await;
+    claimed.assert_ok();
+    assert_eq!(claimed.json()["job"]["id"].as_u64(), Some(next.id));
+    assert_eq!(claimed.json()["job"]["attempts"], 1);
+
+    let stuck = ProcessingJob::find_or_fail(stuck.id).await?;
+    assert_eq!(stuck.status, ProcessingStatus::Failed);
+    assert_eq!(stuck.attempts, 2);
+    assert!(
+        stuck
+            .error
+            .as_deref()
+            .is_some_and(|error| error.contains("máximo de tentativas"))
+    );
+    assert!(stuck.locked_at.is_none());
+    assert!(stuck.lock_token.is_none());
+
+    let next = ProcessingJob::find_or_fail(next.id).await?;
+    assert_eq!(next.status, ProcessingStatus::Running);
+    assert_eq!(next.attempts, 1);
 
     Ok(())
 }
