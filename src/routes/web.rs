@@ -97,6 +97,7 @@ pub fn routes(route: &mut Router) {
         route.put("/lessons/{lesson}/progress", lesson_progress::update);
         route.patch("/lessons/{lesson}/progress", lesson_progress::update);
         route.get("/lessons/{lesson}/playback", lesson_playback::show);
+        route.get("/lessons/{lesson}/playback/playlist", lesson_playback::playlist);
         route.get("/notes", notes::index);
         route.get("/lessons/{lesson}/notes", notes::lesson_index);
         route.post("/lessons/{lesson}/notes", notes::store);
