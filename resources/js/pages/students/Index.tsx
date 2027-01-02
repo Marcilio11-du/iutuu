@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 
 interface Student {
     id: number;
@@ -24,6 +24,18 @@ export default function Index({ students, filters }: Props) {
 
             <p>{filters.q}</p>
             <p>{students.data.length}</p>
+            <ul>
+                {students.data.map((student) => (
+                    <li key={student.id}>
+                        {student.name} — {student.active ? 'activo' : 'desactivado'}
+                        {!student.active && (
+                            <button type="button" onClick={() => router.post(`/students/${student.id}/reactivations`)}>
+                                Reactivar
+                            </button>
+                        )}
+                    </li>
+                ))}
+            </ul>
         </>
     );
 }

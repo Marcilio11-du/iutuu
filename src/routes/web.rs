@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     activity, ai_key, challenges, courses, history, lesson_progress, lessons, modules, notes, passwords, profile,
-    projects, ratings, registration, sessions, settings, students, uploads, welcome,
+    projects, ratings, registration, sessions, settings, student_reactivations, students, uploads, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -63,6 +63,7 @@ pub fn routes(route: &mut Router) {
         route.get("/students/{user}/edit", students::edit);
         route.put("/students/{user}", students::update);
         route.delete("/students/{user}", students::destroy);
+        route.post("/students/{user}/reactivations", student_reactivations::store);
         route.get("/courses", courses::index);
         route.get("/courses/create", courses::create);
         route.get("/courses/recommended", ratings::recommendations);

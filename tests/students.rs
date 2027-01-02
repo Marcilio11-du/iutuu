@@ -5,6 +5,7 @@ use laravel::testing::prelude::*;
 async fn guests_are_sent_to_login(app: Application) {
     app.get("/students").await.assert_redirect_to("/login");
     app.post("/students").await.assert_redirect_to("/login");
+    app.post("/students/1/reactivations").await.assert_redirect_to("/login");
 }
 
 #[laravel::test]
@@ -33,6 +34,10 @@ async fn students_cannot_manage_students(app: Application) -> laravel::Result<()
         .await
         .assert_forbidden();
     app.delete(format!("/students/{}", other.id))
+        .acting_as(&student)
+        .await
+        .assert_forbidden();
+    app.post(format!("/students/{}/reactivations", other.id))
         .acting_as(&student)
         .await
         .assert_forbidden();
@@ -170,6 +175,75 @@ async fn deactivating_a_student_ends_their_sessions(app: Application) -> laravel
         .await
         .assert_redirect_back_with_errors(&["email"])
         .assert_invalid_messages(&[("email", "Esta conta está desactivada. Fala com o administrador.")]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn admins_can_reactivate_deactivated_students(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let student = User::factory().student().create().await?;
+    let other_admin = User::factory().admin().create().await?;
+
+    app.delete(format!("/students/{}", student.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/students");
+
+    let student = User::find_or_fail(student.id).await?;
+    assert!(!student.active);
+
+    app.post(format!("/students/{}/reactivations", student.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/students");
+
+    let student = User::find_or_fail(student.id).await?;
+    assert!(student.active);
+
+    app.post(format!("/students/{}/reactivations", other_admin.id))
+        .acting_as(&admin)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn reactivated_students_can_login_again_without_reviving_old_sessions(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let student = User::factory().student().create().await?;
+
+    let old_login = app
+        .post("/login")
+        .form([("email", student.email.as_str()), ("password", "password")])
+        .await;
+    old_login.assert_redirect_to("/").assert_authenticated_as(&student);
+
+    app.delete(format!("/students/{}", student.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/students");
+
+    app.post(format!("/students/{}/reactivations", student.id))
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/students");
+
+    app.get("/")
+        .with_cookies_from(&old_login)
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("auth/Login");
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", student.email.as_str()), ("password", "password")])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&student);
 
     Ok(())
 }
