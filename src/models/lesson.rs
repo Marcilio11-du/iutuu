@@ -16,6 +16,7 @@ pub struct Lesson {
     #[default]
     pub published: bool,
     pub video_key: Option<String>,
+    pub playlist_key: Option<String>,
     pub captions_key: Option<String>,
     #[default]
     pub duration_seconds: i64,
