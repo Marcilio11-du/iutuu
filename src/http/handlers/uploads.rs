@@ -128,7 +128,7 @@ pub struct UpdateUpload {
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     r2: Inject<R2Multipart>,
-    mut upload: Upload,
+    upload: Upload,
     Valid(form): Valid<UpdateUpload>,
 ) -> laravel::Result<Json<UploadResponse>> {
     user.authorize(UploadPolicy::update, &upload).await?;
@@ -143,33 +143,44 @@ pub async fn update(
             invalid!(part_number => "O número da parte está fora do intervalo.");
         }
 
-        db::table("upload_parts")
-            .upsert(
-                values! {
-                    upload_id: upload.id,
-                    part_number: part_number,
-                    etag: etag,
-                },
-                ["upload_id", "part_number"],
-                ["etag"],
-            )
-            .await?;
-
-        let parts = UploadPart::query()
-            .filter(UploadPart::upload_id.eq(upload.id))
-            .order_by(UploadPart::part_number.asc())
-            .get()
-            .await?;
-
-        if parts.len() as i32 == upload.parts_total {
-            let etags: Vec<(u32, String)> = parts
-                .iter()
-                .map(|part| (part.part_number as u32, part.etag.clone()))
-                .collect();
-            r2.complete(&upload.object_key, &upload.multipart_upload_id, &etags)
+        let upload_id = upload.id;
+        db::transaction(async |_| {
+            let mut upload = Upload::query()
+                .filter(Upload::id.eq(upload_id))
+                .lock_for_update()
+                .first_or_fail()
                 .await?;
 
-            db::transaction(async |_| {
+            if upload.status != UploadStatus::Uploading {
+                return Ok(());
+            }
+
+            db::table("upload_parts")
+                .upsert(
+                    values! {
+                        upload_id: upload.id,
+                        part_number: part_number,
+                        etag: etag,
+                    },
+                    ["upload_id", "part_number"],
+                    ["etag"],
+                )
+                .await?;
+
+            let parts = UploadPart::query()
+                .filter(UploadPart::upload_id.eq(upload.id))
+                .order_by(UploadPart::part_number.asc())
+                .get()
+                .await?;
+
+            if parts.len() as i32 == upload.parts_total {
+                let etags: Vec<(u32, String)> = parts
+                    .iter()
+                    .map(|part| (part.part_number as u32, part.etag.clone()))
+                    .collect();
+                r2.complete(&upload.object_key, &upload.multipart_upload_id, &etags)
+                    .await?;
+
                 update!(upload {
                     status: UploadStatus::Completed
                 })
@@ -186,12 +197,14 @@ pub async fn update(
                     status: ProcessingStatus::Pending,
                 })
                 .await?;
+            }
 
-                Ok(())
-            })
-            .await?;
-        }
+            Ok(())
+        })
+        .await?;
     }
+
+    let upload = Upload::find_or_fail(upload.id).await?;
 
     Ok(Json(response_for(&upload, &r2).await?))
 }
