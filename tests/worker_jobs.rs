@@ -1,4 +1,4 @@
-use app::models::{Course, Lesson, Module, ProcessingJob, ProcessingStatus, Upload};
+use app::models::{Course, Lesson, Module, ProcessingJob, ProcessingStatus, Upload, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -9,7 +9,7 @@ fn app_with_worker() -> Application {
 }
 
 async fn create_job(filename: &str) -> laravel::Result<(ProcessingJob, Upload)> {
-    let course = Course::factory().create().await?;
+    let course = Course::factory().published().create().await?;
     let module = create!(Module {
         course: &course,
         title: "Módulo"
@@ -17,7 +17,8 @@ async fn create_job(filename: &str) -> laravel::Result<(ProcessingJob, Upload)> 
     .await?;
     let lesson = create!(Lesson {
         module: &module,
-        title: "Aula"
+        title: "Aula",
+        published: true,
     })
     .await?;
     let upload = create!(Upload {
@@ -103,7 +104,11 @@ async fn worker_claims_one_job_at_a_time_and_completes_it(app: Application) -> l
     for _ in 0..2 {
         app.post(format!("/api/worker/jobs/{}/complete", first.id))
             .token("worker-secret")
-            .json(json!({ "lock_token": lock_token }))
+            .json(json!({
+                "lock_token": lock_token,
+                "duration_seconds": 100,
+                "playlist_key": "hls/master.m3u8",
+            }))
             .await
             .assert_ok()
             .assert_json(json!({ "id": first.id, "status": "completed" }));
@@ -175,13 +180,84 @@ async fn stuck_jobs_return_to_the_queue(app: Application) -> laravel::Result<()>
 
     app.post(format!("/api/worker/jobs/{}/complete", job.id))
         .token("worker-secret")
-        .json(json!({ "lock_token": second_token }))
+        .json(json!({
+            "lock_token": second_token,
+            "duration_seconds": 100,
+            "playlist_key": "hls/master.m3u8",
+        }))
         .await
         .assert_ok();
 
     let job = ProcessingJob::find_or_fail(job.id).await?;
     assert_eq!(job.status, ProcessingStatus::Completed);
     assert_eq!(job.attempts, 2);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_worker)]
+async fn completing_a_job_saves_duration_playlist_captions_and_enables_threshold(
+    app: Application,
+) -> laravel::Result<()> {
+    let student = User::factory().student().create().await?;
+    let (job, _upload) = create_job("video.mp4").await?;
+
+    let claimed = app.post("/api/worker/jobs/claim").token("worker-secret").await;
+    claimed.assert_ok();
+    let lock_token = claimed.json()["job"]["lock_token"]
+        .as_str()
+        .expect("lock token")
+        .to_owned();
+    let complete_url = format!("/api/worker/jobs/{}/complete", job.id);
+
+    for payload in [
+        json!({ "lock_token": lock_token.clone(), "playlist_key": "hls/master.m3u8" }),
+        json!({
+            "lock_token": lock_token.clone(),
+            "duration_seconds": 0,
+            "playlist_key": "hls/master.m3u8",
+        }),
+        json!({
+            "lock_token": lock_token.clone(),
+            "duration_seconds": -10,
+            "playlist_key": "hls/master.m3u8",
+        }),
+    ] {
+        app.post(&complete_url)
+            .token("worker-secret")
+            .json(payload)
+            .await
+            .assert_unprocessable();
+    }
+
+    let unfinished = ProcessingJob::find_or_fail(job.id).await?;
+    assert_eq!(unfinished.status, ProcessingStatus::Running);
+
+    let playlist_key = format!("videos/lessons/{}/hls/master.m3u8", job.lesson_id);
+    let captions_key = format!("videos/lessons/{}/captions.vtt", job.lesson_id);
+    app.post(&complete_url)
+        .token("worker-secret")
+        .json(json!({
+            "lock_token": lock_token,
+            "duration_seconds": 100,
+            "playlist_key": playlist_key.clone(),
+            "captions_key": captions_key.clone(),
+        }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "id": job.id, "status": "completed" }));
+
+    let lesson = Lesson::find_or_fail(job.lesson_id).await?;
+    assert_eq!(lesson.duration_seconds, 100);
+    assert_eq!(lesson.playlist_key.as_deref(), Some(playlist_key.as_str()));
+    assert_eq!(lesson.captions_key.as_deref(), Some(captions_key.as_str()));
+
+    app.put(format!("/lessons/{}/progress", lesson.id))
+        .acting_as(&student)
+        .json(json!({ "position_seconds": 90 }))
+        .await
+        .assert_ok()
+        .assert_json_path("completed", true);
 
     Ok(())
 }
