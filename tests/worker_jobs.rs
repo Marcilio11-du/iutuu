@@ -229,6 +229,11 @@ async fn completing_a_job_saves_duration_playlist_captions_and_enables_threshold
             "duration_seconds": -10,
             "playlist_key": "hls/master.m3u8",
         }),
+        json!({
+            "lock_token": lock_token.clone(),
+            "duration_seconds": 3000000000_i64,
+            "playlist_key": "hls/master.m3u8",
+        }),
     ] {
         app.post(&complete_url)
             .token("worker-secret")
@@ -265,6 +270,69 @@ async fn completing_a_job_saves_duration_playlist_captions_and_enables_threshold
         .await
         .assert_ok()
         .assert_json_path("completed", true);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_worker)]
+async fn older_job_cannot_overwrite_newer_job_artifacts(app: Application) -> laravel::Result<()> {
+    let (old_job, _old_upload) = create_job("old.mp4").await?;
+    let lesson = Lesson::find_or_fail(old_job.lesson_id).await?;
+    let new_upload = create!(Upload {
+        lesson: &lesson,
+        object_key: format!("videos/lessons/{}/new.mp4", lesson.id),
+        multipart_upload_id: "multipart-2",
+        filename: "new.mp4",
+        parts_total: 1,
+    })
+    .await?;
+    let new_job = create!(ProcessingJob {
+        lesson: &lesson,
+        upload: &new_upload,
+    })
+    .await?;
+
+    let claimed_old = app.post("/api/worker/jobs/claim").token("worker-secret").await;
+    claimed_old.assert_ok();
+    assert_eq!(claimed_old.json()["job"]["id"].as_u64(), Some(old_job.id));
+    let old_token = claimed_old.json()["job"]["lock_token"]
+        .as_str()
+        .expect("old lock token")
+        .to_owned();
+
+    let claimed_new = app.post("/api/worker/jobs/claim").token("worker-secret").await;
+    claimed_new.assert_ok();
+    assert_eq!(claimed_new.json()["job"]["id"].as_u64(), Some(new_job.id));
+    let new_token = claimed_new.json()["job"]["lock_token"]
+        .as_str()
+        .expect("new lock token")
+        .to_owned();
+
+    app.post(format!("/api/worker/jobs/{}/complete", new_job.id))
+        .token("worker-secret")
+        .json(json!({
+            "lock_token": new_token,
+            "duration_seconds": 200,
+            "playlist_key": "hls/new.m3u8",
+        }))
+        .await
+        .assert_ok();
+
+    app.post(format!("/api/worker/jobs/{}/complete", old_job.id))
+        .token("worker-secret")
+        .json(json!({
+            "lock_token": old_token,
+            "duration_seconds": 100,
+            "playlist_key": "hls/old.m3u8",
+        }))
+        .await
+        .assert_ok();
+
+    let lesson = Lesson::find_or_fail(lesson.id).await?;
+    assert_eq!(lesson.duration_seconds, 200);
+    assert_eq!(lesson.playlist_key.as_deref(), Some("hls/new.m3u8"));
+    let old_job = ProcessingJob::find_or_fail(old_job.id).await?;
+    assert_eq!(old_job.status, ProcessingStatus::Completed);
 
     Ok(())
 }
