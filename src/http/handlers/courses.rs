@@ -9,7 +9,7 @@ use laravel::validation::Valid;
 use serde::Serialize;
 
 use crate::actions::activity;
-use crate::models::{Course, CoursePolicy, Lesson, LessonProgress, Module, Role, User};
+use crate::models::{Course, CoursePolicy, Lesson, LessonProgress, Module, Rating, Role, User};
 
 #[laravel::query]
 pub struct CourseFilters {
@@ -36,6 +36,7 @@ struct CourseCard {
     id: u64,
     title: String,
     summary: String,
+    area: String,
     cover_url: Option<String>,
     lessons_count: usize,
     duration_seconds: i64,
@@ -226,6 +227,7 @@ pub async fn index(
                 id: course.id,
                 title: course.title,
                 summary: course.description,
+                area: course.area,
                 cover_url: None,
                 lessons_count,
                 duration_seconds: stat.map_or(0, |stat| stat.duration_seconds),
@@ -360,12 +362,30 @@ pub async fn show(Authenticated(user): Authenticated<User>, course: Course) -> l
         })
         .collect();
 
+    let scores: Vec<i32> = Rating::query()
+        .filter(Rating::course_id.eq(course.id))
+        .pluck(Rating::score)
+        .await?;
+    let ratings_count = scores.len();
+    let average_rating = if ratings_count == 0 {
+        None
+    } else {
+        Some(scores.iter().map(|score| f64::from(*score)).sum::<f64>() / ratings_count as f64)
+    };
+    let my_rating = Rating::first_where(Rating::user_id.eq(user.id) & Rating::course_id.eq(course.id))
+        .await?
+        .map(|rating| rating.score);
+
     let course = serde_json::json!({
         "id": course.id,
         "title": course.title,
         "description": course.description,
+        "area": course.area,
         "published": course.published,
         "progressPercent": percent,
+        "averageRating": average_rating,
+        "ratingsCount": ratings_count,
+        "myRating": my_rating,
         "modules": modules,
     });
 
@@ -393,6 +413,9 @@ pub struct NewCourse {
     #[validate(max_length(5000))]
     pub description: String,
     #[serde(default)]
+    #[validate(max_length(100))]
+    pub area: String,
+    #[serde(default)]
     pub published: bool,
 }
 
@@ -400,6 +423,7 @@ pub async fn store(Valid(form): Valid<NewCourse>) -> laravel::Result<Redirect> {
     create!(Course {
         title: form.title.trim(),
         description: form.description.trim(),
+        area: form.area.trim(),
         published: form.published,
     })
     .await?;
@@ -422,6 +446,9 @@ pub struct UpdateCourse {
     #[validate(max_length(5000))]
     pub description: String,
     #[serde(default)]
+    #[validate(max_length(100))]
+    pub area: String,
+    #[serde(default)]
     pub published: bool,
 }
 
@@ -435,6 +462,7 @@ pub async fn update(
     update!(course {
         title: form.title.trim(),
         description: form.description.trim(),
+        area: form.area.trim(),
         published: form.published,
     })
     .await?;
