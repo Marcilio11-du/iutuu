@@ -10,6 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
+aws-sdk-s3 = { version = "1", default-features = false, features = ["sigv4a", "http-1x", "rt-tokio"] }
 laravel-rust = { version = "0.3", features = ["database-postgres", "s3"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
