@@ -83,6 +83,14 @@ async fn internal_and_unsupported_link_urls_are_refused(app: Application) -> lar
         "http://169.254.169.254/latest/meta-data",
         "http://[::1]/admin",
         "http://[::ffff:127.0.0.1]/admin",
+        "http://[::127.0.0.1]/admin",
+        "http://[::192.168.1.1]/admin",
+        "http://[::ffff:0:127.0.0.1]/admin",
+        "http://[64:ff9b::127.0.0.1]/admin",
+        "http://[fec0::1]/admin",
+        "http://[2001:db8::1]/admin",
+        "http://[example.com]/admin",
+        "http://example.com:99999/",
         "http://127.1/admin",
         "http://0177.0.0.1/admin",
         "http://0x7f.0.0.1/admin",
@@ -236,6 +244,32 @@ async fn long_public_urls_are_stored(app: Application) -> laravel::Result<()> {
         .await?
         .expect("link was created");
     assert_eq!(link.url, url);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn public_ipv6_links_are_accepted(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.post("/projects")
+        .acting_as(&admin)
+        .json(json!({
+            "title": "Projecto IPv6",
+            "description": "Descrição",
+            "links": [{ "label": "Site", "url": "https://[2606:4700:4700::1111]/docs" }]
+        }))
+        .await
+        .assert_redirect_to("/projects");
+
+    let project = Project::first_where(Project::title.eq("Projecto IPv6"))
+        .await?
+        .expect("project was created");
+    let link = ProjectLink::first_where(ProjectLink::project_id.eq(project.id))
+        .await?
+        .expect("link was created");
+    assert_eq!(link.url, "https://[2606:4700:4700::1111]/docs");
+    assert_eq!(link.icon.as_deref(), Some("https://[2606:4700:4700::1111]/favicon.ico"));
 
     Ok(())
 }
