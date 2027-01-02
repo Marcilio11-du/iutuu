@@ -3,6 +3,7 @@ pub mod ai_key;
 pub mod challenges;
 pub mod courses;
 pub mod history;
+pub mod lesson_playback;
 pub mod lesson_progress;
 pub mod lessons;
 pub mod modules;
