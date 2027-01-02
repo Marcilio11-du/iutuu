@@ -1,6 +1,13 @@
 use app::models::{Course, Rating, User};
 use laravel::model::create;
-use laravel::testing::prelude::*;
+use laravel::testing::{TestResponse, prelude::*};
+
+async fn rate(app: &Application, student: &User, course: &Course, score: i32) -> TestResponse {
+    app.post(format!("/courses/{}/ratings", course.id))
+        .acting_as(student)
+        .json(json!({ "score": score }))
+        .await
+}
 
 async fn published_course(title: &str, area: &str) -> laravel::Result<Course> {
     create!(Course {
@@ -244,6 +251,29 @@ async fn recommendations_rank_same_area_and_highest_rated_with_filters(app: Appl
         .assert_inertia()
         .component("recommendations/Index")
         .has_count("recommendations", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn simultaneous_ratings_from_the_same_student_are_merged(app: Application) -> laravel::Result<()> {
+    let student = User::factory().student().create().await?;
+    let course = published_course("Curso de Rust", "Rust").await?;
+
+    let (first, second) = tokio::join!(rate(&app, &student, &course, 5), rate(&app, &student, &course, 4));
+
+    first.assert_ok();
+    second.assert_ok();
+    assert_eq!(
+        Rating::query().filter(Rating::course_id.eq(course.id)).count().await?,
+        1
+    );
+
+    app.get(format!("/courses/{}/ratings", course.id))
+        .acting_as(&student)
+        .await
+        .assert_ok()
+        .assert_json_path("count", 1);
 
     Ok(())
 }
