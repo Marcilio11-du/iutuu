@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    activity, courses, history, lesson_progress, lessons, modules, notes, passwords, profile, registration, sessions,
-    settings, students, uploads, welcome,
+    activity, courses, history, lesson_progress, lessons, modules, notes, passwords, profile, projects, registration,
+    sessions, settings, students, uploads, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -29,6 +29,14 @@ pub fn routes(route: &mut Router) {
         route.post("/logout", sessions::destroy);
         route.get("/activity", activity::show);
         route.get("/history", history::index);
+        route.get("/projects", projects::index);
+        route.get("/projects/create", projects::create);
+        route.post("/projects", projects::store);
+        route.get("/projects/{project}", projects::show);
+        route.get("/projects/{project}/edit", projects::edit);
+        route.put("/projects/{project}", projects::update);
+        route.patch("/projects/{project}", projects::update);
+        route.delete("/projects/{project}", projects::destroy);
         route.get("/profile", profile::show);
         route.put("/profile", profile::update);
         route.get("/settings", settings::show);
