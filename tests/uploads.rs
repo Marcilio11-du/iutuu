@@ -96,10 +96,9 @@ async fn admins_can_upload_in_parts_resume_and_complete(app: Application) -> lar
     assert_eq!(job.status, ProcessingStatus::Pending);
 
     let lesson = Lesson::find_or_fail(lesson.id).await?;
-    assert_eq!(
-        lesson.video_key.as_deref(),
-        Some(format!("videos/lessons/{}/video.mp4", lesson.id).as_str())
-    );
+    let video_key = lesson.video_key.as_deref().expect("video key");
+    assert!(video_key.starts_with(&format!("videos/lessons/{}/", lesson.id)));
+    assert!(video_key.ends_with("/video.mp4"));
 
     app.delete(format!("/uploads/{upload_id}"))
         .acting_as(&admin)
@@ -251,6 +250,47 @@ async fn completion_can_be_retried_when_r2_already_has_the_object(app: Applicati
 
     let upload = Upload::find_or_fail(upload_id).await?;
     assert_eq!(upload.status, UploadStatus::Completed);
+    app.assert_database_count("processing_jobs", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn uploads_with_the_same_filename_use_distinct_object_keys(app: Application) -> laravel::Result<()> {
+    let r2 = app.swap(R2Multipart::fake());
+    let admin = User::factory().admin().create().await?;
+    let lesson = lesson().await?;
+
+    let first = app
+        .post(format!("/lessons/{}/uploads", lesson.id))
+        .acting_as(&admin)
+        .json(json!({ "filename": "video.mp4", "parts_total": 1 }))
+        .await;
+    first.assert_ok();
+    let first_id = first.json()["id"].as_u64().expect("upload id");
+    complete_part(&app, &admin, first_id, 1, "\"etag-first\"")
+        .await
+        .assert_ok();
+    let first_upload = Upload::find_or_fail(first_id).await?;
+
+    let second = app
+        .post(format!("/lessons/{}/uploads", lesson.id))
+        .acting_as(&admin)
+        .json(json!({ "filename": "video.mp4", "parts_total": 1 }))
+        .await;
+    second.assert_ok();
+    let second_id = second.json()["id"].as_u64().expect("upload id");
+    let second_upload = Upload::find_or_fail(second_id).await?;
+    assert_ne!(first_upload.object_key, second_upload.object_key);
+
+    r2.abort(&second_upload.object_key, &second_upload.multipart_upload_id)
+        .await?;
+    complete_part(&app, &admin, second_id, 1, "\"etag-second\"")
+        .await
+        .assert_status(500);
+
+    let second_upload = Upload::find_or_fail(second_id).await?;
+    assert_eq!(second_upload.status, UploadStatus::Uploading);
     app.assert_database_count("processing_jobs", 1).await;
 
     Ok(())
