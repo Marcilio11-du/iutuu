@@ -123,7 +123,7 @@ pub async fn progress(
 pub struct CompleteInput {
     #[validate(required)]
     pub lock_token: String,
-    #[validate(required, min_value(1))]
+    #[validate(required, min_value(1), max_value(2147483647))]
     pub duration_seconds: i64,
     #[validate(required, max_length(255))]
     pub playlist_key: String,
@@ -166,12 +166,18 @@ pub async fn complete(
         })
         .await?;
 
-        update!(lesson {
-            duration_seconds: duration_seconds,
-            playlist_key: Some(playlist_key.clone()),
-            captions_key: captions_key.clone(),
-        })
-        .await?;
+        let has_newer_job = ProcessingJob::query()
+            .filter(ProcessingJob::lesson_id.eq(job.lesson_id) & ProcessingJob::id.gt(job.id))
+            .exists()
+            .await?;
+        if !has_newer_job {
+            update!(lesson {
+                duration_seconds: duration_seconds,
+                playlist_key: Some(playlist_key.clone()),
+                captions_key: captions_key.clone(),
+            })
+            .await?;
+        }
 
         Ok(())
     })
