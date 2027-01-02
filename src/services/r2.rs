@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -31,6 +31,7 @@ enum Inner {
 struct FakeState {
     next_id: u64,
     uploads: HashMap<String, FakeUpload>,
+    completed: HashSet<String>,
 }
 
 struct FakeUpload {
@@ -162,27 +163,41 @@ impl R2Multipart {
                             .build()
                     })
                     .collect::<Vec<_>>();
-                client
+                let result = client
                     .complete_multipart_upload()
                     .bucket(bucket)
                     .key(key)
                     .upload_id(upload_id)
                     .multipart_upload(CompletedMultipartUpload::builder().set_parts(Some(completed)).build())
                     .send()
-                    .await
-                    .map_err(r2_error)?;
-                Ok(())
+                    .await;
+
+                match result {
+                    Ok(_) => Ok(()),
+                    Err(error) => {
+                        if client.head_object().bucket(bucket).key(key).send().await.is_ok() {
+                            Ok(())
+                        } else {
+                            Err(r2_error(error))
+                        }
+                    }
+                }
             }
             Inner::Fake(state) => {
                 let mut state = state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                let upload = state
-                    .uploads
-                    .remove(upload_id)
-                    .ok_or_else(|| r2_error("unknown multipart upload"))?;
-                if upload.key != key {
+                if let Some(upload) = state.uploads.get(upload_id)
+                    && upload.key != key
+                {
                     return Err(r2_error("multipart upload key mismatch"));
                 }
-                Ok(())
+                if state.uploads.remove(upload_id).is_some() {
+                    state.completed.insert(key.to_owned());
+                    return Ok(());
+                }
+                if state.completed.contains(key) {
+                    return Ok(());
+                }
+                Err(r2_error("unknown multipart upload"))
             }
         }
     }
