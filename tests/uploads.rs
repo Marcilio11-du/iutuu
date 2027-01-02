@@ -1,7 +1,14 @@
-use app::models::{Course, Lesson, Module, ProcessingJob, ProcessingStatus, Upload, User};
+use app::models::{Course, Lesson, Module, ProcessingJob, ProcessingStatus, Upload, UploadStatus, User};
 use app::services::r2::R2Multipart;
 use laravel::model::create;
-use laravel::testing::prelude::*;
+use laravel::testing::{TestResponse, prelude::*};
+
+async fn complete_part(app: &Application, admin: &User, upload_id: u64, part_number: i32, etag: &str) -> TestResponse {
+    app.patch(format!("/uploads/{upload_id}"))
+        .acting_as(admin)
+        .json(json!({ "part_number": part_number, "etag": etag }))
+        .await
+}
 
 async fn lesson() -> laravel::Result<Lesson> {
     let course = Course::factory().create().await?;
@@ -206,6 +213,80 @@ async fn invalid_parts_are_rejected_and_uploads_can_be_aborted(app: Application)
 
     assert!(Upload::find(upload_id).await?.is_none());
     app.assert_database_count("uploads", 0).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn completion_can_be_retried_when_r2_already_has_the_object(app: Application) -> laravel::Result<()> {
+    let r2 = app.swap(R2Multipart::fake());
+    let admin = User::factory().admin().create().await?;
+    let lesson = lesson().await?;
+
+    let created = app
+        .post(format!("/lessons/{}/uploads", lesson.id))
+        .acting_as(&admin)
+        .json(json!({ "filename": "video.mp4", "parts_total": 1 }))
+        .await;
+    created.assert_ok();
+    let upload_id = created.json()["id"].as_u64().expect("upload id");
+    let upload = Upload::find_or_fail(upload_id).await?;
+
+    r2.complete(
+        &upload.object_key,
+        &upload.multipart_upload_id,
+        &[(1, "\"etag-1\"".to_owned())],
+    )
+    .await?;
+
+    for _ in 0..2 {
+        let retried = app
+            .patch(format!("/uploads/{upload_id}"))
+            .acting_as(&admin)
+            .json(json!({ "part_number": 1, "etag": "\"etag-1\"" }))
+            .await;
+        retried.assert_ok();
+        assert_eq!(retried.json()["status"], "completed");
+    }
+
+    let upload = Upload::find_or_fail(upload_id).await?;
+    assert_eq!(upload.status, UploadStatus::Completed);
+    app.assert_database_count("processing_jobs", 1).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn simultaneous_final_parts_complete_the_upload_once(app: Application) -> laravel::Result<()> {
+    let _r2 = app.swap(R2Multipart::fake());
+    let admin = User::factory().admin().create().await?;
+    let lesson = lesson().await?;
+
+    let created = app
+        .post(format!("/lessons/{}/uploads", lesson.id))
+        .acting_as(&admin)
+        .json(json!({ "filename": "video.mp4", "parts_total": 2 }))
+        .await;
+    created.assert_ok();
+    let upload_id = created.json()["id"].as_u64().expect("upload id");
+
+    complete_part(&app, &admin, upload_id, 1, "\"etag-1\"")
+        .await
+        .assert_ok();
+
+    let (first, second) = tokio::join!(
+        complete_part(&app, &admin, upload_id, 2, "\"etag-2\""),
+        complete_part(&app, &admin, upload_id, 2, "\"etag-2\"")
+    );
+
+    first.assert_ok();
+    second.assert_ok();
+    assert_eq!(first.json()["status"], "completed");
+    assert_eq!(second.json()["status"], "completed");
+
+    let upload = Upload::find_or_fail(upload_id).await?;
+    assert_eq!(upload.status, UploadStatus::Completed);
+    app.assert_database_count("processing_jobs", 1).await;
 
     Ok(())
 }
