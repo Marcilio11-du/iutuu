@@ -3,6 +3,7 @@ use std::time::Duration;
 use aes_gcm::aead::{Aead, Generate, KeyInit};
 use aes_gcm::aes::cipher::consts::U12;
 use aes_gcm::{Aes256Gcm, Nonce};
+use laravel::db::{self, col};
 use laravel::http::client;
 use laravel::model::{create, update};
 use serde::Serialize;
@@ -198,29 +199,43 @@ pub async fn store_validated(user_id: u64, key: &str) -> laravel::Result<AiKey> 
         .rev()
         .collect();
     let validated_at = laravel::now().timestamp();
+    let ciphertext = encrypted.ciphertext;
+    let nonce = encrypted.nonce;
+    let key_id = encrypted.key_id;
 
-    let existing = AiKey::first_where(AiKey::user_id.eq(user_id)).await?;
-    if let Some(mut saved) = existing {
-        update!(saved {
-            ciphertext: encrypted.ciphertext.as_str(),
-            nonce: encrypted.nonce.as_str(),
-            key_id: encrypted.key_id.as_str(),
-            last4: last4.as_str(),
-            validated_at: validated_at,
-        })
-        .await?;
+    db::transaction(async |_| {
+        db::table("users")
+            .filter(col("id").eq(user_id as i64))
+            .select(["id"])
+            .lock_for_update()
+            .first::<(i64,)>()
+            .await?;
+
+        let existing = AiKey::first_where(AiKey::user_id.eq(user_id)).await?;
+        let saved = if let Some(mut saved) = existing {
+            update!(saved {
+                ciphertext: ciphertext.clone(),
+                nonce: nonce.clone(),
+                key_id: key_id.clone(),
+                last4: last4.clone(),
+                validated_at: validated_at,
+            })
+            .await?;
+            saved
+        } else {
+            create!(AiKey {
+                user_id: user_id,
+                ciphertext: ciphertext.clone(),
+                nonce: nonce.clone(),
+                key_id: key_id.clone(),
+                last4: last4.clone(),
+                validated_at: validated_at,
+            })
+            .await?
+        };
         Ok(saved)
-    } else {
-        create!(AiKey {
-            user_id: user_id,
-            ciphertext: encrypted.ciphertext.as_str(),
-            nonce: encrypted.nonce.as_str(),
-            key_id: encrypted.key_id.as_str(),
-            last4: last4.as_str(),
-            validated_at: validated_at,
-        })
-        .await
-    }
+    })
+    .await
 }
 
 pub async fn remove(user_id: u64) -> laravel::Result<()> {

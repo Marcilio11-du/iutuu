@@ -1,10 +1,17 @@
 use app::actions::ai_keys::{KeyCipher, decrypt_for_user, is_gemini_key_format};
 use app::models::{AiKey, User};
 use laravel::http::client;
-use laravel::testing::prelude::*;
+use laravel::testing::{TestResponse, prelude::*};
 
 fn valid_key(suffix: &str) -> String {
     format!("AIza{}{}", "x".repeat(31), suffix)
+}
+
+async fn put_ai_key(app: &Application, user: &User, key: &str) -> TestResponse {
+    app.put("/api/me/ai-key")
+        .acting_as(user)
+        .json(json!({ "api_key": key }))
+        .await
 }
 
 #[laravel::test]
@@ -235,6 +242,27 @@ async fn putting_the_ai_key_is_rate_limited(app: Application) -> laravel::Result
         .json(json!({ "api_key": "invalida" }))
         .await
         .assert_status(429);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn simultaneous_ai_key_saves_are_merged(app: Application) -> laravel::Result<()> {
+    let student = User::factory().student().create().await?;
+    let _http = client::fake().with("generativelanguage.googleapis.com/*", 200);
+    let first_key = valid_key("aaaa");
+    let second_key = valid_key("bbbb");
+
+    let (first, second) = tokio::join!(
+        put_ai_key(&app, &student, &first_key),
+        put_ai_key(&app, &student, &second_key)
+    );
+
+    first.assert_ok();
+    second.assert_ok();
+    assert_eq!(AiKey::query().filter(AiKey::user_id.eq(student.id)).count().await?, 1);
+    let stored = decrypt_for_user(student.id).await?.expect("key was saved");
+    assert!(stored == first_key || stored == second_key);
 
     Ok(())
 }
