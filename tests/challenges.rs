@@ -1,6 +1,12 @@
 use app::models::{Challenge, ChallengeAttachment, ChallengeCompletion, Course, Module, User};
 use laravel::model::create;
-use laravel::testing::prelude::*;
+use laravel::testing::{TestResponse, prelude::*};
+
+async fn complete_challenge(app: &Application, student: &User, challenge_id: u64) -> TestResponse {
+    app.post(format!("/challenges/{challenge_id}/complete"))
+        .acting_as(student)
+        .await
+}
 
 async fn course_with_module(title: &str, published: bool) -> laravel::Result<(Course, Module)> {
     let course = create!(Course {
@@ -363,6 +369,39 @@ async fn only_admins_manage_challenges_and_drafts_are_hidden(app: Application) -
             .count()
             .await?,
         0
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn simultaneous_completions_create_one_row(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let student = User::factory().student().create().await?;
+    let (course, _module) = course_with_module("Curso", true).await?;
+
+    app.post("/challenges")
+        .acting_as(&admin)
+        .json(json!({ "title": "Desafio", "body": "Enunciado", "course_id": course.id }))
+        .await
+        .assert_redirect_to("/challenges");
+    let challenge = Challenge::first_where(Challenge::title.eq("Desafio"))
+        .await?
+        .expect("challenge was created");
+
+    let (first, second) = tokio::join!(
+        complete_challenge(&app, &student, challenge.id),
+        complete_challenge(&app, &student, challenge.id)
+    );
+
+    first.assert_ok().assert_json_path("done", true);
+    second.assert_ok().assert_json_path("done", true);
+    assert_eq!(
+        ChallengeCompletion::query()
+            .filter(ChallengeCompletion::user_id.eq(student.id))
+            .count()
+            .await?,
+        1
     );
 
     Ok(())

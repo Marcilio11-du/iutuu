@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use laravel::auth::Authenticated;
-use laravel::db;
+use laravel::db::{self, col};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -369,22 +369,36 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, challenge: Challe
 async fn set_done(user: &User, challenge: &Challenge, done: bool) -> laravel::Result<Json<CompletionResponse>> {
     authorize_challenge(user, challenge).await?;
 
-    let existing = ChallengeCompletion::first_where(
-        ChallengeCompletion::user_id.eq(user.id) & ChallengeCompletion::challenge_id.eq(challenge.id),
-    )
-    .await?;
-    if done {
-        if existing.is_none() {
-            create!(ChallengeCompletion {
-                user: user,
-                challenge: challenge,
-                completed_at: laravel::now().timestamp(),
-            })
+    let user_id = user.id;
+    let challenge_id = challenge.id;
+    db::transaction(async |_| {
+        db::table("users")
+            .filter(col("id").eq(user_id as i64))
+            .select(["id"])
+            .lock_for_update()
+            .first::<(i64,)>()
             .await?;
+
+        let existing = ChallengeCompletion::first_where(
+            ChallengeCompletion::user_id.eq(user_id) & ChallengeCompletion::challenge_id.eq(challenge_id),
+        )
+        .await?;
+        if done {
+            if existing.is_none() {
+                create!(ChallengeCompletion {
+                    user: user,
+                    challenge: challenge,
+                    completed_at: laravel::now().timestamp(),
+                })
+                .await?;
+            }
+        } else if let Some(completion) = existing {
+            completion.delete().await?;
         }
-    } else if let Some(completion) = existing {
-        completion.delete().await?;
-    }
+
+        Ok(())
+    })
+    .await?;
 
     Ok(Json(CompletionResponse {
         challenge_id: challenge.id,
