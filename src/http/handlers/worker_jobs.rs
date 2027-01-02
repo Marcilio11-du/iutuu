@@ -4,10 +4,10 @@ use laravel::db::{self, col, values};
 use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use laravel::validation::Valid;
+use laravel::validation::{Valid, invalid};
 
 use crate::config::services::Worker;
-use crate::models::{ProcessingJob, ProcessingStatus, Upload};
+use crate::models::{Lesson, ProcessingJob, ProcessingStatus, Upload};
 
 pub async fn claim() -> laravel::Result<Json<serde_json::Value>> {
     let timeout = laravel::config().section::<Worker>().lock_timeout_seconds;
@@ -105,14 +105,21 @@ pub async fn progress(
 
 #[laravel::input]
 #[validate(anyone)]
-pub struct LockInput {
+pub struct CompleteInput {
     #[validate(required)]
     pub lock_token: String,
+    #[validate(required, min_value(1))]
+    pub duration_seconds: i64,
+    #[validate(required, max_length(255))]
+    pub playlist_key: String,
+    #[serde(default)]
+    #[validate(max_length(255))]
+    pub captions_key: Option<String>,
 }
 
 pub async fn complete(
     mut job: ProcessingJob,
-    Valid(form): Valid<LockInput>,
+    Valid(form): Valid<CompleteInput>,
 ) -> laravel::Result<Json<serde_json::Value>> {
     if job.status == ProcessingStatus::Completed {
         return Ok(Json(serde_json::json!({ "id": job.id, "status": "completed" })));
@@ -121,12 +128,37 @@ pub async fn complete(
         return Err(laravel::abort(409));
     }
 
-    update!(job {
-        status: ProcessingStatus::Completed,
-        progress: 100,
-        locked_at: None::<Timestamp>,
-        lock_token: None::<String>,
-        error: None::<String>,
+    let playlist_key = form.playlist_key.trim().to_owned();
+    if playlist_key.is_empty() {
+        invalid!(playlist_key => "A chave da playlist é obrigatória.");
+    }
+    let captions_key = form
+        .captions_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|key| !key.is_empty())
+        .map(str::to_owned);
+    let duration_seconds = form.duration_seconds;
+    let mut lesson = Lesson::find_or_fail(job.lesson_id).await?;
+
+    db::transaction(async |_| {
+        update!(job {
+            status: ProcessingStatus::Completed,
+            progress: 100,
+            locked_at: None::<Timestamp>,
+            lock_token: None::<String>,
+            error: None::<String>,
+        })
+        .await?;
+
+        update!(lesson {
+            duration_seconds: duration_seconds,
+            playlist_key: Some(playlist_key.clone()),
+            captions_key: captions_key.clone(),
+        })
+        .await?;
+
+        Ok(())
     })
     .await?;
 
