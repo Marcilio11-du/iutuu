@@ -73,6 +73,9 @@ jobs:
             - name: Typecheck
               run: npm run types:check
 
+            - name: Test
+              run: npm test
+
             - name: Lint and format
               run: npm run check
 
